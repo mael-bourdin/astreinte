@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import Fiche from '../../layouts/Fiche.astro';
+import Icone from '../../components/Icone.astro';
 import { runbooks, type Runbook } from '../../lib/contenus';
 import { RISQUES, dureeFr } from '../../lib/site';
 
@@ -14,60 +15,76 @@ const risque = RISQUES[data.risque];
 ---
 
 <Fiche
+  type="runbook"
   titre={data.titre}
   description={data.resume}
-  retour={{ href: 'runbooks', libelle: 'Tous les runbooks' }}
   sections={headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, texte: h.text }))}
   fichier={runbook.filePath!}
   auteur={data.auteur}
   github={data.github}
   date={data.date}
   miseAJour={data.mise_a_jour}
+  technos={data.technos}
+  chiffre={{ valeur: dureeFr(data.duree), libelle: 'de procédure environ' }}
+  pastille={{ classe: `pastille-${data.risque}`, texte: risque.libelle }}
 >
-  <Fragment slot="meta">
-    <span class={`badge badge-${data.risque}`}>{risque.libelle}</span>
-    <span>{dureeFr(data.duree)} environ</span>
-    <ul class="technos" aria-label="Technologies">{data.technos.map((t) => <li class="techno">{t}</li>)}</ul>
-  </Fragment>
   <div slot="chapeau" class="chapeau">
-    <p class="symptome"><span class="visuellement-cache">Symptôme : </span>{data.symptome}</p>
+    <div class="symptome">
+      <span class="symptome-icone"><Icone nom="cloche" taille={18} /></span>
+      <div>
+        <p class="symptome-libelle">Le symptôme</p>
+        <p class="symptome-texte">{data.symptome}</p>
+      </div>
+    </div>
     <p class="resume">{data.resume}</p>
-    <p class="aide-risque">{risque.aide}</p>
+    <p class="aide-risque">{risque.libelle} : {risque.aide.charAt(0).toLowerCase() + risque.aide.slice(1)}</p>
   </div>
   <Content />
 </Fiche>
 
 <style>
-  .technos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
   .chapeau {
-    margin-top: 1.25rem;
-    max-width: var(--mesure);
+    max-width: 44rem;
+    margin-bottom: 3rem;
   }
   .symptome {
-    margin: 0;
-    padding: 0.75rem 1rem;
-    background: var(--bipeur-fond);
-    color: var(--bipeur-encre);
-    border-left: 4px solid var(--bipeur);
-    border-radius: 0 var(--r-m) var(--r-m) 0;
+    display: flex;
+    gap: 0.9rem;
+    padding: 1.1rem 1.2rem;
+    border-radius: 18px;
+    background: var(--foret);
+    color: #fff;
+  }
+  .symptome-icone {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 10px;
+    background: var(--vif);
+    color: var(--foret);
+  }
+  .symptome-libelle {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--foret-texte);
+  }
+  .symptome-texte {
+    margin-top: 0.15rem;
     font-family: var(--police-code);
-    font-size: var(--t-s);
+    font-size: 0.92rem;
+    line-height: 1.5;
   }
   .resume {
-    margin: 1rem 0 0;
-    font-size: var(--t-l);
-    line-height: 1.45;
+    margin-top: 1.5rem;
+    font-size: 1.3rem;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
   }
   .aide-risque {
-    margin: 0.5rem 0 0;
-    font-size: var(--t-s);
-    color: var(--encre-2);
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+    color: var(--encre-3);
   }
 </style>

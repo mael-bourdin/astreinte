@@ -1,0 +1,52 @@
+---
+// En-tête des pages intérieures : bloc forêt compact, titre en deux tons.
+interface Props {
+  ligne1: string;
+  ligne2: string;
+  texte?: string;
+}
+const { ligne1, ligne2, texte } = Astro.props;
+---
+
+<section class="conteneur bandeau-zone">
+  <div class="bandeau">
+    <h1 class="titre-affiche">
+      <span>{ligne1}</span>
+      <span class="vif">{ligne2}</span>
+    </h1>
+    {texte && <p>{texte}</p>}
+    <slot />
+  </div>
+</section>
+
+<style>
+  .bandeau-zone {
+    padding-top: 1rem;
+  }
+  .bandeau {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    padding: clamp(2.75rem, 5vw, 4rem) 1.25rem clamp(2.5rem, 4.5vw, 3.5rem);
+    border-radius: var(--r-bloc);
+    background:
+      radial-gradient(60% 90% at 50% 120%, rgb(38 192 126 / 0.22), transparent 70%),
+      var(--foret);
+    color: #fff;
+    text-align: center;
+  }
+  h1 {
+    font-size: clamp(2.3rem, 1.2rem + 3.4vw, 3.6rem);
+  }
+  h1 span {
+    display: block;
+  }
+  p {
+    max-width: 36rem;
+    color: var(--foret-texte);
+    font-size: 1.07rem;
+  }
+</style>

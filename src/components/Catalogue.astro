@@ -1,0 +1,297 @@
+---
+// Catégories par technologie + grille de cartes filtrables.
+// Se connecte au formulaire `form[data-recherche]` présent sur la page (pilule).
+import Carte from './Carte.astro';
+import Icone from './Icone.astro';
+import { techno } from '../lib/icones';
+import { lien } from '../lib/site';
+import type { Element } from '../lib/contenus';
+
+interface Props {
+  elements: Element[];
+  titre: string;
+  /** Lien « voir tout » à côté du titre. */
+  tout?: { href: string; libelle: string };
+  /** Phrase de contexte affichée à droite des catégories. */
+  repere?: string;
+}
+const { elements, titre, tout, repere } = Astro.props;
+const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
+const compte = (t: string) => elements.filter((e) => e.technos.includes(t)).length;
+const pluriel = (n: number) => `${n} contenu${n > 1 ? 's' : ''}`;
+---
+
+<section class="catalogue" data-catalogue aria-labelledby="catalogue-titre">
+  <div class="categories">
+    <div class="onglets" role="group" aria-label="Filtrer par technologie">
+      <button type="button" class="onglet" data-techno="" aria-pressed="true">
+        <Icone nom="grille" taille={22} epaisseur={1.7} />
+        <span class="onglet-nom">Toutes</span>
+        <span class="onglet-detail">{pluriel(elements.length)}</span>
+      </button>
+      {
+        technos.map((t) => (
+          <button type="button" class="onglet" data-techno={t} aria-pressed="false">
+            <Icone nom={techno(t).icone} taille={22} epaisseur={1.7} />
+            <span class="onglet-nom">{techno(t).libelle}</span>
+            <span class="onglet-detail">{pluriel(compte(t))}</span>
+          </button>
+        ))
+      }
+    </div>
+    {repere && <p class="repere">{repere}</p>}
+  </div>
+
+  <div class="entete-section">
+    <h2 id="catalogue-titre" class="titre-section">
+      {
+        tout ? (
+          <a href={lien(tout.href)} class="titre-lien">
+            {titre}
+            <Icone nom="chevron" taille={20} epaisseur={2.4} />
+            <span class="visuellement-cache">{tout.libelle}</span>
+          </a>
+        ) : (
+          titre
+        )
+      }
+    </h2>
+    <p class="compte" aria-live="polite" data-compte>{elements.length} résultats</p>
+  </div>
+
+  <ul class="grille">
+    {elements.map((e) => <Carte element={e} />)}
+  </ul>
+
+  <div class="vide" data-vide hidden>
+    <span class="vide-tuile"><Icone nom="loupe" taille={26} /></span>
+    <h3>Pas encore de runbook pour « <span data-vide-terme></span> »</h3>
+    <p>Vous avez déjà résolu ce problème ? Votre procédure évitera une mauvaise nuit à quelqu'un d'autre.</p>
+    <div class="vide-actions">
+      <a class="bouton bouton-pilule" href={lien('contribuer')}>Écrire ce runbook</a>
+      <button type="button" class="bouton bouton-pilule bouton-clair" data-effacer>Effacer la recherche</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+
+  for (const racine of document.querySelectorAll<HTMLElement>('[data-catalogue]')) {
+    const form = document.querySelector<HTMLFormElement>('form[data-recherche]');
+    const champ = form?.querySelector<HTMLInputElement>('input[name=q]');
+    const select = form?.querySelector<HTMLSelectElement>('select[name=techno]');
+    const onglets = [...racine.querySelectorAll<HTMLButtonElement>('.onglet')];
+    const cartes = [...racine.querySelectorAll<HTMLLIElement>('.carte')];
+    const compte = racine.querySelector<HTMLElement>('[data-compte]')!;
+    const vide = racine.querySelector<HTMLElement>('[data-vide]')!;
+    const terme = racine.querySelector<HTMLElement>('[data-vide-terme]')!;
+
+    const params = new URLSearchParams(location.search);
+    let technoActive = params.get('techno') ?? '';
+    if (champ) champ.value = params.get('q') ?? '';
+
+    function appliquer({ majUrl = true } = {}) {
+      const mots = normaliser(champ?.value ?? '').split(/\s+/).filter(Boolean);
+      if (!onglets.some((o) => o.dataset.techno === technoActive)) technoActive = '';
+      onglets.forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.techno === technoActive)));
+      if (select) select.value = technoActive;
+      let n = 0;
+      for (const c of cartes) {
+        const ok = mots.every((m) => c.dataset.recherche!.includes(m)) && (!technoActive || c.dataset.technos!.split(' ').includes(technoActive));
+        c.hidden = !ok;
+        if (ok) n++;
+      }
+      compte.textContent = `${n} résultat${n > 1 ? 's' : ''}`;
+      vide.hidden = n > 0;
+      terme.textContent = (champ?.value.trim() || select?.selectedOptions[0]?.text) ?? '';
+      if (!majUrl) return;
+      const url = new URL(location.href);
+      champ?.value.trim() ? url.searchParams.set('q', champ.value.trim()) : url.searchParams.delete('q');
+      technoActive ? url.searchParams.set('techno', technoActive) : url.searchParams.delete('techno');
+      history.replaceState(null, '', url);
+    }
+
+    onglets.forEach((o) =>
+      o.addEventListener('click', () => {
+        technoActive = o.dataset.techno ?? '';
+        appliquer();
+      }),
+    );
+    champ?.addEventListener('input', () => appliquer());
+    select?.addEventListener('change', () => {
+      technoActive = select.value;
+      appliquer();
+    });
+    form?.addEventListener('submit', (ev) => {
+      if (form.getAttribute('action')) return; // la pilule mène à une autre page
+      ev.preventDefault();
+      appliquer();
+      racine.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    });
+    racine.querySelector('[data-effacer]')?.addEventListener('click', () => {
+      if (champ) champ.value = '';
+      technoActive = '';
+      appliquer();
+      champ?.focus();
+    });
+    document.addEventListener('keydown', (ev) => {
+      const cible = ev.target as HTMLElement;
+      if (ev.key === '/' && champ && !/^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName)) {
+        ev.preventDefault();
+        champ.focus();
+      }
+    });
+    appliquer({ majUrl: false });
+  }
+</script>
+
+<style>
+  .catalogue {
+    scroll-margin-top: 1rem;
+  }
+  .categories {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 3rem;
+    border-bottom: 1px solid var(--filet);
+  }
+  .onglets {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: -1px;
+  }
+  .onglet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 5.5rem;
+    padding: 0.75rem 0.85rem 0.8rem;
+    border: 0;
+    background: none;
+    color: var(--encre-3);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .onglet:hover {
+    color: var(--encre);
+  }
+  .onglet-nom {
+    font-size: 0.87rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .onglet-detail {
+    font-size: 0.72rem;
+    color: var(--encre-3);
+    white-space: nowrap;
+    visibility: hidden;
+  }
+  .onglet[aria-pressed='true'] {
+    color: var(--encre);
+  }
+  .onglet[aria-pressed='true'] .onglet-detail,
+  .onglet:hover .onglet-detail {
+    visibility: visible;
+  }
+  .onglet[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: 0;
+    height: 2px;
+    background: var(--encre);
+  }
+  .onglet:focus-visible {
+    outline-offset: -2px;
+    border-radius: 10px;
+  }
+  .repere {
+    flex: none;
+    padding-bottom: 1.1rem;
+    font-size: 0.85rem;
+    color: var(--encre-3);
+  }
+  .entete-section {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 3rem 0 1.5rem;
+  }
+  .titre-lien {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    text-decoration: none;
+  }
+  .titre-lien :global(svg) {
+    transition: transform 0.2s;
+  }
+  .titre-lien:hover :global(svg) {
+    transform: translateX(3px);
+  }
+  .compte {
+    font-size: 0.9rem;
+    color: var(--encre-3);
+  }
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .vide {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 3.5rem 1rem;
+    text-align: center;
+    border: 1px dashed var(--filet-fort);
+    border-radius: var(--r-carte);
+  }
+  .vide[hidden] {
+    display: none;
+  }
+  .vide-tuile {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 14px;
+    background: var(--vif-pale);
+    color: var(--vif-fonce);
+  }
+  .vide h3 {
+    font-size: 1.3rem;
+    letter-spacing: -0.03em;
+  }
+  .vide p {
+    max-width: 34rem;
+    color: var(--encre-2);
+  }
+  .vide-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  @media (max-width: 48rem) {
+    .repere {
+      display: none;
+    }
+    .entete-section {
+      margin-top: 2rem;
+    }
+  }
+</style>

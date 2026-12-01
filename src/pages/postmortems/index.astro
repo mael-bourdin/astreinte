@@ -1,31 +1,25 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Recherche from '../../components/Recherche.astro';
+import Bandeau from '../../components/Bandeau.astro';
+import PiluleRecherche from '../../components/PiluleRecherche.astro';
+import Catalogue from '../../components/Catalogue.astro';
 import { postmortems, depuisPostmortem } from '../../lib/contenus';
 
 const elements = (await postmortems()).map(depuisPostmortem);
+const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
 ---
 
-<Base titre="Postmortems" description="Retours d’incident sans reproche : chronologie, cause racine et actions correctives.">
-  <section class="conteneur page">
-    <h1>Postmortems</h1>
-    <p class="intro">Des incidents réels racontés sans reproche : ce qui s’est passé, pourquoi, et ce qui a changé ensuite.</p>
-    <Recherche elements={elements} libelle="Rechercher un postmortem" exemple="Technologie, cause, sévérité…" />
-  </section>
+<Base titre="Postmortems" description="Retours d'incident sans reproche : chronologie, cause racine et actions correctives.">
+  <Bandeau ligne1="Les postmortems." ligne2="Sans reproche, avec la chronologie." texte="Des incidents réels : ce qui s'est passé, pourquoi, et ce qui a changé ensuite.">
+    <PiluleRecherche technos={technos} exemple="certificat, DNS, migration…" />
+  </Bandeau>
+  <div class="conteneur zone">
+    <Catalogue elements={elements} titre="Tous les postmortems" />
+  </div>
 </Base>
 
 <style>
-  .page {
-    padding-top: 2.5rem;
-  }
-  h1 {
-    font-size: var(--t-2xl);
-    font-weight: 750;
-    letter-spacing: -0.03em;
-  }
-  .intro {
-    color: var(--encre-2);
-    max-width: var(--mesure);
-    margin: 0.75rem 0 2rem;
+  .zone {
+    margin-top: 1.5rem;
   }
 </style>

@@ -1,0 +1,15 @@
+---
+import Icone from './Icone.astro';
+import { techno } from '../lib/icones';
+
+interface Props {
+  techno: string;
+  taille?: string;
+}
+const t = techno(Astro.props.techno);
+const taille = Astro.props.taille ?? '2.75rem';
+---
+
+<span class="tuile" style={`--tuile-fond:${t.fond};--tuile-encre:${t.encre};width:${taille};height:${taille}`} title={t.libelle}>
+  <Icone nom={t.icone} taille={24} />
+</span>

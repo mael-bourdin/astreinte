@@ -1,0 +1,159 @@
+---
+import Icone from './Icone.astro';
+import { techno } from '../lib/icones';
+
+interface Props {
+  technos: string[];
+  /** Page où mène la recherche. Absent : filtre la page courante. */
+  action?: string;
+  exemple?: string;
+}
+const { technos, action, exemple = 'disque plein, certificat expiré, OOMKilled…' } = Astro.props;
+---
+
+<form class="pilule" role="search" action={action ?? ''} method="get" data-recherche>
+  <label class="champ">
+    <span class="champ-libelle">Le symptôme</span>
+    <input name="q" type="search" autocomplete="off" spellcheck="false" placeholder={exemple} />
+  </label>
+  <span class="separateur" aria-hidden="true"></span>
+  <label class="champ champ-techno">
+    <span class="champ-libelle">La technologie</span>
+    <select name="techno">
+      <option value="">Toutes</option>
+      {technos.map((t) => <option value={t}>{techno(t).libelle}</option>)}
+    </select>
+  </label>
+  <button class="chercher" type="submit">
+    Chercher
+    <Icone nom="fleche" taille={18} epaisseur={2.2} />
+  </button>
+</form>
+
+<style>
+  .pilule {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 48.75rem;
+    height: 4.5rem;
+    margin-inline: auto;
+    padding: 0.5rem;
+    background: var(--surface);
+    border-radius: 999px;
+    box-shadow: var(--ombre-pilule);
+    color: var(--encre);
+    text-align: left;
+  }
+  .champ {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1.4;
+    min-width: 0;
+    height: 100%;
+    padding: 0 1.25rem 0 1.4rem;
+    border-radius: 999px;
+    cursor: text;
+    transition: background-color 0.15s;
+  }
+  .champ:hover {
+    background: var(--surface-2);
+  }
+  .champ:focus-within {
+    background: var(--surface);
+    box-shadow: 0 0 0 2px var(--vif);
+  }
+  .champ-techno {
+    flex: 1;
+    cursor: pointer;
+  }
+  .champ-libelle {
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  input,
+  select {
+    width: 100%;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--encre);
+    outline: none;
+    text-overflow: ellipsis;
+  }
+  input::placeholder {
+    color: var(--encre-3);
+  }
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+  select {
+    appearance: none;
+    cursor: pointer;
+    color: var(--encre-2);
+  }
+  .separateur {
+    width: 1px;
+    height: 2rem;
+    background: var(--filet-fort);
+  }
+  .champ:hover + .separateur,
+  .separateur:has(+ .champ:hover) {
+    visibility: hidden;
+  }
+  .chercher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 3.5rem;
+    margin-left: 0.4rem;
+    padding: 0 1.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--vif);
+    color: var(--encre);
+    font-weight: 600;
+    font-size: 1.03rem;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .chercher:hover {
+    background: #2fd18b;
+  }
+  .chercher :global(svg) {
+    transition: transform 0.2s;
+  }
+  .chercher:hover :global(svg) {
+    transform: translateX(3px);
+  }
+  @media (max-width: 40rem) {
+    .pilule {
+      flex-wrap: wrap;
+      height: auto;
+      border-radius: 24px;
+      padding: 0.4rem;
+      gap: 0.25rem;
+    }
+    .champ {
+      flex: 1 1 100%;
+      height: 3.5rem;
+      padding: 0 1rem;
+      border-radius: 18px;
+    }
+    .separateur {
+      display: none;
+    }
+    .chercher {
+      flex: 1 1 100%;
+      justify-content: center;
+      margin: 0.15rem 0 0;
+      height: 3.25rem;
+      border-radius: 18px;
+    }
+  }
+</style>

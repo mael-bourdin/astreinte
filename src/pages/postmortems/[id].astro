@@ -13,20 +13,19 @@ const { Content, headings } = await render(postmortem);
 ---
 
 <Fiche
+  type="postmortem"
   titre={data.titre}
   description={data.resume}
-  retour={{ href: 'postmortems', libelle: 'Tous les postmortems' }}
   sections={headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, texte: h.text }))}
   fichier={postmortem.filePath!}
   auteur={data.auteur}
   github={data.github}
   date={data.date}
   miseAJour={data.mise_a_jour}
+  technos={data.technos}
+  chiffre={{ valeur: dureeFr(data.duree_impact), libelle: "d'impact pour les utilisateurs" }}
+  pastille={{ classe: `pastille-${data.severite}`, texte: `${data.severite} ${SEVERITES[data.severite].toLowerCase()}` }}
 >
-  <Fragment slot="meta">
-    <span class={`badge badge-${data.severite}`}>{data.severite} · {SEVERITES[data.severite]}</span>
-    <ul class="technos" aria-label="Technologies">{data.technos.map((t) => <li class="techno">{t}</li>)}</ul>
-  </Fragment>
   <div slot="chapeau" class="chapeau">
     <dl class="faits">
       <div><dt>Date de l'incident</dt><dd><time datetime={data.date_incident.toISOString().slice(0, 10)}>{dateFr(data.date_incident)}</time></dd></div>
@@ -39,43 +38,46 @@ const { Content, headings } = await render(postmortem);
 </Fiche>
 
 <style>
-  .technos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
   .chapeau {
-    margin-top: 1.25rem;
-    max-width: var(--mesure);
+    max-width: 44rem;
+    margin-bottom: 3rem;
   }
   .faits {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem 2.5rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0;
+    border-radius: 18px;
+    background: var(--foret);
+    color: #fff;
+  }
+  .faits div {
+    padding: 1rem 1.2rem;
+  }
+  .faits div + div {
+    border-left: 1px solid rgb(255 255 255 / 0.1);
   }
   .faits dt {
-    font-size: var(--t-xs);
-    color: var(--encre-2);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--foret-texte);
   }
   .faits dd {
-    margin: 0;
-    font-weight: 650;
-    font-size: var(--t-l);
+    margin: 0.2rem 0 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
   }
   .resume {
-    margin: 1.25rem 0 0;
-    font-size: var(--t-l);
-    line-height: 1.45;
+    margin-top: 1.5rem;
+    font-size: 1.3rem;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
   }
-  /* La chronologie (liste qui suit « Chronologie ») devient une frise verticale. */
+  /* La liste qui suit « Chronologie » devient une frise. */
   .postmortem :global(h2#chronologie + ul) {
     list-style: none;
-    padding-left: 1.25rem;
-    border-left: 2px solid var(--trait-fort);
+    padding-left: 1.4rem;
+    border-left: 2px solid var(--filet-fort);
   }
   .postmortem :global(h2#chronologie + ul > li) {
     position: relative;
@@ -83,20 +85,29 @@ const { Content, headings } = await render(postmortem);
   .postmortem :global(h2#chronologie + ul > li::before) {
     content: '';
     position: absolute;
-    left: calc(-1.25rem - 6px);
-    top: 0.5em;
-    width: 10px;
-    height: 10px;
+    left: calc(-1.4rem - 7px);
+    top: 0.45em;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
-    background: var(--fond);
-    border: 2px solid var(--encre-2);
+    background: var(--surface);
+    border: 2px solid var(--encre-3);
   }
   .postmortem :global(h2#chronologie + ul > li:first-child::before) {
-    border-color: var(--eleve);
     background: var(--eleve);
+    border-color: var(--eleve);
   }
   .postmortem :global(h2#chronologie + ul > li:last-child::before) {
-    border-color: var(--faible);
-    background: var(--faible);
+    background: var(--vif);
+    border-color: var(--vif);
+  }
+  @media (max-width: 40rem) {
+    .faits {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .faits div + div {
+      border-left: 0;
+      border-top: 1px solid rgb(255 255 255 / 0.1);
+    }
   }
 </style>

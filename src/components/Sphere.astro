@@ -1,0 +1,110 @@
+---
+// Sphère de tuiles qui tourne lentement : les pictogrammes et codes d'alerte
+// qu'une personne d'astreinte voit passer. Décorative (aria-hidden), CSS 3D pur.
+import { ICONES, type NomIcone } from '../lib/icones';
+
+const pictos: NomIcone[] = ['disque', 'cadenas', 'roue', 'puce', 'base', 'globe', 'cloche', 'flamme', 'terminal', 'serveur', 'horloge', 'eclair', 'bouclier', 'reseau', 'cle'];
+const codes = ['97 %', 'OOM', '503', 'TTL', '5xx', 'SEV1', 'p99', 'RO', '137', 'lag', '0 B', 'NX', 'TLS', 'CPU'];
+const fonds = [
+  ['#0b4430', '#7ee0b0'],
+  ['#e4f6ed', '#138a57'],
+  ['#26c07e', '#05291a'],
+  ['#fff2d2', '#8a5a00'],
+  ['#fde6e4', '#b8322a'],
+  ['#e1e7ff', '#2f49b8'],
+  ['#efe6fb', '#6a3fb0'],
+  ['#ffffff', '#0c110e'],
+  ['#1f2a24', '#e4f6ed'],
+  ['#dfeaf9', '#1d4f91'],
+  ['#f2ff8a', '#3d4500'],
+  ['#e5484d', '#ffffff'],
+];
+
+const R = 540;
+const tuiles: { transform: string; fond: string; encre: string; picto?: string; code?: string }[] = [];
+let k = 0;
+for (let lat = -16; lat <= 82; lat += 9.5) {
+  const n = Math.max(5, Math.round(46 * Math.cos((lat * Math.PI) / 180)));
+  for (let i = 0; i < n; i++) {
+    const lon = (360 / n) * i + (k % 2 ? 180 / n : 0);
+    const [fond, encre] = fonds[(k * 7 + i) % fonds.length];
+    const estCode = (k * 5 + i * 3) % 4 === 0;
+    tuiles.push({
+      transform: `rotateY(${lon.toFixed(2)}deg) rotateX(${lat}deg) translateZ(${R}px)`,
+      fond,
+      encre,
+      ...(estCode ? { code: codes[(k + i) % codes.length] } : { picto: ICONES[pictos[(k * 3 + i) % pictos.length]] }),
+    });
+  }
+  k++;
+}
+---
+
+<div class="sphere" aria-hidden="true">
+  <div class="globe">
+    {
+      tuiles.map((t) => (
+        <span class="t" style={`transform:${t.transform};--f:${t.fond};--e:${t.encre}`}>
+          {t.code ? (
+            <b>{t.code}</b>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={t.picto} />
+          )}
+        </span>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .sphere {
+    position: absolute;
+    left: 50%;
+    bottom: -540px;
+    width: 0;
+    height: 0;
+    perspective: 2600px;
+    perspective-origin: 50% -30%;
+    pointer-events: none;
+  }
+  .globe {
+    position: absolute;
+    transform-style: preserve-3d;
+    transform: rotateX(-18deg) rotateY(0deg);
+    animation: tourner 90s linear infinite;
+  }
+  .t {
+    position: absolute;
+    left: -32px;
+    top: -32px;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: var(--f);
+    color: var(--e);
+    backface-visibility: hidden;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+  .t svg {
+    width: 26px;
+    height: 26px;
+  }
+  .t b {
+    font-family: var(--police-code);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+  @keyframes tourner {
+    to {
+      transform: rotateX(-18deg) rotateY(-360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .globe {
+      animation: none;
+    }
+  }
+</style>

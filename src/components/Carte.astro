@@ -1,0 +1,141 @@
+---
+import Tuile from './Tuile.astro';
+import { lien, RISQUES, SEVERITES, dureeFr } from '../lib/site';
+import { texteRecherche, type Element } from '../lib/contenus';
+
+interface Props {
+  element: Element;
+}
+const { element: e } = Astro.props;
+const href = lien(`${e.type}s/${e.id}`);
+const estRunbook = e.type === 'runbook';
+---
+
+<li class="carte" data-recherche={texteRecherche(e)} data-technos={e.technos.join(' ')} data-type={e.type}>
+  <div class="carte-tete">
+    <Tuile techno={e.technos[0]} />
+    <div class="carte-source">
+      <span class="carte-type">{estRunbook ? 'Runbook' : 'Postmortem'}</span>
+      <span class="carte-auteur">{e.auteur}</span>
+    </div>
+  </div>
+  <h3 class="carte-titre">
+    <a href={href}>{e.titre}</a>
+  </h3>
+  <p class="carte-accroche">{e.accroche}</p>
+  <div class="carte-pied">
+    <p class="carte-chiffre">
+      <strong>{dureeFr(e.duree)}</strong>
+      <span>{estRunbook ? 'de procédure' : "d'impact"}</span>
+    </p>
+    {
+      estRunbook ? (
+        <span class={`pastille pastille-${e.niveau}`}>{RISQUES[e.niveau as keyof typeof RISQUES].libelle}</span>
+      ) : (
+        <span class={`pastille pastille-${e.niveau}`}>
+          {e.niveau} {SEVERITES[e.niveau as keyof typeof SEVERITES].toLowerCase()}
+        </span>
+      )
+    }
+  </div>
+</li>
+
+<style>
+  .carte {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 1.15rem 1.15rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--filet);
+    border-radius: var(--r-carte);
+    box-shadow: var(--ombre-carte);
+    transition: border-color 0.15s, box-shadow 0.2s;
+  }
+  .carte[hidden] {
+    display: none;
+  }
+  .carte:hover {
+    border-color: var(--filet-fort);
+    box-shadow: 0 10px 30px -18px rgb(5 41 26 / 0.35);
+  }
+  .carte:has(a:focus-visible) {
+    outline: 2px solid var(--vif-fonce);
+    outline-offset: 3px;
+  }
+  .carte-tete {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .carte-source {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+  .carte-type {
+    font-weight: 650;
+    font-size: 0.97rem;
+  }
+  .carte-auteur {
+    font-size: 0.82rem;
+    color: var(--encre-3);
+  }
+  .carte-titre {
+    margin-top: 1.1rem;
+    font-size: 1.07rem;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    text-wrap: pretty;
+  }
+  .carte-titre a {
+    text-decoration: none;
+  }
+  .carte-titre a:focus-visible {
+    outline: none;
+  }
+  /* Toute la carte est cliquable ; la cible reste le lien du titre. */
+  .carte-titre a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .carte-accroche {
+    margin-top: 0.3rem;
+    font-size: 0.87rem;
+    color: var(--encre-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 1.1rem;
+  }
+  .carte-pied {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--filet);
+  }
+  .carte-chiffre {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+  .carte-chiffre strong {
+    font-size: 1.45rem;
+    letter-spacing: -0.04em;
+  }
+  .carte-chiffre span {
+    font-size: 0.8rem;
+    color: var(--encre-3);
+  }
+  .carte-pied .pastille {
+    position: relative;
+    z-index: 1;
+  }
+</style>

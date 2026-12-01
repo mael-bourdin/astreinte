@@ -1,69 +1,645 @@
 ---
 import Base from '../layouts/Base.astro';
-import Recherche from '../components/Recherche.astro';
+import Sphere from '../components/Sphere.astro';
+import PiluleRecherche from '../components/PiluleRecherche.astro';
+import Catalogue from '../components/Catalogue.astro';
+import Icone from '../components/Icone.astro';
 import { runbooks, postmortems, depuisRunbook, depuisPostmortem } from '../lib/contenus';
-import { lien } from '../lib/site';
+import { lien, DEPOT } from '../lib/site';
+import { ICONES, type NomIcone } from '../lib/icones';
 
 const r = await runbooks();
 const p = await postmortems();
 const elements = [...r.map(depuisRunbook), ...p.map(depuisPostmortem)];
-const contributeurs = new Set([...r, ...p].map((e) => e.data.github)).size;
+const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
+const durees = r.map((x) => x.data.duree).sort((a, b) => a - b);
+const mediane = durees.length ? durees[Math.floor(durees.length / 2)] : 0;
+
+// Jauge du rapport : 23 barres en demi-cercle.
+const barres = Array.from({ length: 23 }, (_, i) => {
+  const angle = -90 + (180 / 22) * i;
+  const teinte = ['#a7ecc9', '#7ee0b0', '#4fd396', '#26c07e', '#1a9c64', '#11704a', '#0b4430'][Math.min(6, Math.floor(i / 3.3))];
+  return { angle, teinte };
+});
+
+const flottantes: { icone: NomIcone; x: string; y: string; t: string; f: string; e: string; o: number }[] = [
+  { icone: 'disque', x: '9%', y: '12%', t: '3.4rem', f: '#e4f6ed', e: '#138a57', o: 0.9 },
+  { icone: 'cadenas', x: '24%', y: '4%', t: '2.6rem', f: '#fff2d2', e: '#8a5a00', o: 0.7 },
+  { icone: 'roue', x: '37%', y: '16%', t: '2.2rem', f: '#e1e7ff', e: '#2f49b8', o: 0.6 },
+  { icone: 'cloche', x: '58%', y: '3%', t: '2.8rem', f: '#1f2a24', e: '#e4f6ed', o: 0.75 },
+  { icone: 'flamme', x: '73%', y: '13%', t: '2.4rem', f: '#fde6e4', e: '#b8322a', o: 0.8 },
+  { icone: 'globe', x: '88%', y: '6%', t: '3.6rem', f: '#efe6fb', e: '#6a3fb0', o: 0.9 },
+  { icone: 'base', x: '4%', y: '58%', t: '3rem', f: '#dfeaf9', e: '#1d4f91', o: 0.85 },
+  { icone: 'puce', x: '17%', y: '82%', t: '3.8rem', f: '#26c07e', e: '#05291a', o: 1 },
+  { icone: 'horloge', x: '31%', y: '70%', t: '2.4rem', f: '#f2ff8a', e: '#3d4500', o: 0.7 },
+  { icone: 'serveur', x: '69%', y: '76%', t: '2.6rem', f: '#ffffff', e: '#0c110e', o: 0.8 },
+  { icone: 'eclair', x: '81%', y: '58%', t: '3.4rem', f: '#0b4430', e: '#7ee0b0', o: 0.9 },
+  { icone: 'bouclier', x: '93%', y: '84%', t: '3rem', f: '#e4f6ed', e: '#138a57', o: 0.85 },
+];
 ---
 
 <Base titre="Astreinte" description="Runbooks et retours d'incident écrits par la communauté infra : retrouvez la procédure à partir de l'alerte reçue.">
-  <section class="conteneur accueil">
-    <Recherche
-      elements={elements}
-      libelle="Quelle alerte vient de sonner ?"
-      exemple="disque plein, certificat expiré, CrashLoopBackOff…"
-      filtreType
-      grand
-    />
-    <p class="chiffres">
-      {r.length} runbooks et {p.length} postmortems écrits par {contributeurs} personnes qui ont été d'astreinte avant vous.
-    </p>
+  <!-- Bloc d'ouverture -->
+  <section class="conteneur ouverture">
+    <div class="hero">
+      <div class="hero-contenu">
+        <h1 class="titre-affiche">
+          <span>Une alerte vient de sonner.</span>
+          <span class="vif">Quelqu'un l'a déjà résolue.</span>
+        </h1>
+        <p class="hero-texte">
+          {r.length} runbooks et {p.length} postmortems écrits par des pros de l'infra, retrouvés à partir du symptôme.
+        </p>
+        <PiluleRecherche technos={technos} />
+      </div>
+      <Sphere />
+    </div>
   </section>
 
-  <section class="conteneur appel" aria-labelledby="appel-titre">
-    <div>
-      <h2 id="appel-titre">Vous avez résolu une panne cette semaine ?</h2>
-      <p>
-        Écrivez la procédure pendant qu'elle est fraîche. Un fichier Markdown, une pull request, et la prochaine personne réveillée
-        à 3 h du matin gagnera une heure.
-      </p>
+  <!-- Catalogue -->
+  <div class="conteneur bloc-catalogue">
+    <Catalogue
+      elements={elements}
+      titre="Procédures et retours d'incident"
+      tout={{ href: 'runbooks', libelle: 'Voir tous les runbooks' }}
+      repere={`Durée médiane d'une procédure : ${mediane} min`}
+    />
+  </div>
+
+  <!-- Confiance -->
+  <section class="conteneur confiance" aria-labelledby="confiance-titre">
+    <header class="confiance-tete">
+      <h2 id="confiance-titre" class="titre-bloc">Relu avant d'être publié.</h2>
+      <p class="sous-titre">La CI vérifie chaque contribution, un membre de l'équipe la relit, vous copiez sans crainte.</p>
+    </header>
+
+    <div class="bento">
+      <article class="case case-foret">
+        <div class="case-foret-texte">
+          <h3 class="titre-bloc">
+            <span>Chaque commande vérifiée.</span>
+            <span class="vif">Avant même la relecture.</span>
+          </h3>
+          <p>
+            Secrets, commandes destructrices sans avertissement, consignes cachées pour une IA : le rapport arrive en commentaire de la
+            pull request en moins d'une minute.
+          </p>
+        </div>
+        <div class="rapport" aria-label="Exemple de rapport de pré-traitement">
+          <div class="rapport-tete">
+            <p>Rapport de pré-traitement</p>
+            <span class="rapport-badge">0 erreur</span>
+          </div>
+          <div class="jauge" aria-hidden="true">
+            {barres.map((b) => <span style={`--a:${b.angle}deg;--c:${b.teinte}`} />)}
+            <p class="jauge-valeur">100<small>/100</small></p>
+            <p class="jauge-libelle">score de complétude</p>
+          </div>
+          <ul class="rapport-lignes">
+            <li><span class="point" style="--c:#26c07e"></span>En-tête et sections<Icone nom="coche" taille={16} epaisseur={2.6} /></li>
+            <li><span class="point" style="--c:#a7ecc9"></span>Secrets et IP publiques<Icone nom="coche" taille={16} epaisseur={2.6} /></li>
+            <li><span class="point" style="--c:#0b4430"></span>Commandes destructrices<Icone nom="coche" taille={16} epaisseur={2.6} /></li>
+            <li><span class="point" style="--c:#4fd396"></span>Contenu caché<Icone nom="coche" taille={16} epaisseur={2.6} /></li>
+          </ul>
+          <a class="bouton rapport-bouton" href={`${DEPOT}/pull/15`}>Voir un vrai rapport</a>
+          <p class="rapport-note">Exemple</p>
+        </div>
+      </article>
+
+      <article class="case">
+        <h3>Le retour arrière est obligatoire</h3>
+        <p>Une commande qui détruit doit être annoncée, et la procédure dit comment revenir en arrière.</p>
+        <div class="case-visuel">
+          <div class="mini-alerte">
+            <p class="mini-alerte-titre">Attention</p>
+            <p>Supprimer un slot encore utilisé casse la réplication du réplica.</p>
+          </div>
+          <pre class="mini-code"><code>SELECT pg_drop_replication_slot('…');</code></pre>
+        </div>
+      </article>
+
+      <article class="case">
+        <h3>Trouvé à partir de l'alerte</h3>
+        <p>Tapez ce que dit la supervision, pas le nom d'une page de wiki.</p>
+        <div class="case-visuel case-visuel-centre">
+          <div class="mini-pilule">
+            <Icone nom="loupe" taille={16} />
+            <span>OOM command not allowed</span>
+          </div>
+          <div class="mini-resultat">
+            <span class="tuile" style="--tuile-fond:#fde6e4;--tuile-encre:#b8322a;width:2rem;height:2rem"><Icone nom="flamme" taille={16} /></span>
+            Redis refuse les écritures
+          </div>
+        </div>
+      </article>
+
+      <article class="case">
+        <h3>Copier, coller, résoudre</h3>
+        <p>Chaque commande se copie en un clic, avec ce qu'elle doit afficher.</p>
+        <div class="case-visuel">
+          <div class="mini-terminal">
+            <span class="mini-copier">Copié</span>
+            <code><span class="v">$</span> df -h /var</code>
+            <code class="sortie">/dev/sda2   50G   46G   4G  92% /var</code>
+          </div>
+        </div>
+      </article>
+
+      <article class="case">
+        <h3>Des postmortems sans reproche</h3>
+        <p>On raconte des systèmes et des décisions, pas des coupables.</p>
+        <div class="case-visuel">
+          <ol class="mini-frise">
+            <li><b>14:02</b> Certificat installé</li>
+            <li><b>14:09</b> 31 % d'erreurs Android</li>
+            <li><b>14:42</b> Chaîne complète, retour à la normale</li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="case">
+        <h3>Modéré en commentaire</h3>
+        <p>Les mainteneurs valident depuis la pull request, même depuis leur téléphone.</p>
+        <div class="case-visuel">
+          <div class="mini-commentaire">
+            <span class="mini-avatar" aria-hidden="true">M</span>
+            <code>/approve</code>
+          </div>
+          <div class="mini-commentaire mini-bot">
+            <span class="mini-avatar" aria-hidden="true"><Icone nom="coche" taille={14} epaisseur={2.6} /></span>
+            <span>Label <b>ready-to-merge</b> ajouté</span>
+          </div>
+        </div>
+      </article>
     </div>
-    <a class="bouton" href={lien('contribuer')}>Contribuer un runbook</a>
+  </section>
+
+  <!-- Appel à contribuer -->
+  <section class="appel" aria-labelledby="appel-titre">
+    <div class="flottantes" aria-hidden="true">
+      {
+        flottantes.map((f) => (
+          <span class="tuile flottante" style={`left:${f.x};top:${f.y};width:${f.t};height:${f.t};--tuile-fond:${f.f};--tuile-encre:${f.e};opacity:${f.o}`}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICONES[f.icone]} />
+          </span>
+        ))
+      }
+    </div>
+    <div class="appel-contenu">
+      <h2 id="appel-titre" class="titre-affiche">Vous avez résolu une panne cette semaine ?</h2>
+      <p class="sous-titre">Écrivez la procédure pendant qu'elle est fraîche. Un fichier Markdown, une pull request, et la prochaine personne réveillée à 3 h gagne une heure.</p>
+      <a class="bouton bouton-pilule" href={lien('contribuer')}>Écrire un runbook</a>
+    </div>
   </section>
 </Base>
 
 <style>
-  .accueil {
-    padding-top: clamp(2.5rem, 6vw, 5rem);
+  /* Ouverture */
+  .ouverture {
+    padding-top: 1rem;
+  }
+  .hero {
+    position: relative;
+    isolation: isolate;
+    height: clamp(560px, 46vw + 160px, 660px);
+    overflow: hidden;
+    border-radius: var(--r-bloc);
+    background: var(--foret);
+    color: #fff;
+  }
+  .hero::after {
+    /* fondu bas : la sphère s'enfonce dans le bloc */
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 30%;
+    background: linear-gradient(transparent, var(--foret));
+    pointer-events: none;
+  }
+  .hero-contenu {
+    position: relative;
+    z-index: 2;
     display: flex;
     flex-direction: column;
+    align-items: center;
+    padding: clamp(3rem, 6vw, 4.5rem) 1.25rem 0;
+    text-align: center;
   }
-  .chiffres {
-    order: -1;
-    margin: 0 0 1rem;
-    color: var(--encre-2);
-    font-size: var(--t-s);
+  .hero h1 span {
+    display: block;
   }
-  .appel {
+  .hero-texte {
+    margin: 1.25rem 0 2.25rem;
+    max-width: 36rem;
+    color: var(--foret-texte);
+    font-size: 1.07rem;
+  }
+  .hero :global(.sphere) {
+    z-index: 1;
+    bottom: -265px;
+  }
+
+  /* Catalogue */
+  .bloc-catalogue {
+    margin-top: 1.5rem;
+  }
+
+  /* Confiance */
+  .confiance {
+    margin-top: 7rem;
+  }
+  .confiance-tete {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+  .confiance-tete .sous-titre {
+    margin-top: 0.75rem;
+  }
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .case {
     display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1.5rem 3rem;
-    margin-top: 4rem;
+    flex-direction: column;
+    padding: 1.75rem;
+    background: var(--surface);
+    border: 1px solid var(--filet);
+    border-radius: 24px;
   }
-  .appel > div {
-    max-width: 44rem;
+  .case h3 {
+    font-size: 1.2rem;
+    letter-spacing: -0.03em;
   }
-  .appel h2 {
-    font-size: var(--t-xl);
-  }
-  .appel p {
-    margin: 0.5rem 0 0;
+  .case > p {
+    margin-top: 0.4rem;
     color: var(--encre-2);
+    font-size: 0.95rem;
+  }
+  .case-visuel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.75rem;
+    flex: 1;
+    min-height: 11rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border-radius: 16px;
+    background: var(--page);
+  }
+  .case-visuel-centre {
+    align-items: center;
+  }
+  .case-foret {
+    grid-column: span 2;
+    grid-row: span 2;
+    flex-direction: row;
+    align-items: center;
+    gap: 2rem;
+    padding: 2.5rem;
+    background: var(--foret);
+    border: 0;
+    color: #fff;
+  }
+  .case-foret-texte {
+    flex: 1;
+  }
+  .case-foret-texte h3 {
+    font-size: clamp(1.9rem, 1.2rem + 2.2vw, 2.6rem);
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+  .case-foret-texte span {
+    display: block;
+  }
+  .case-foret-texte p {
+    margin-top: 1rem;
+    max-width: 26rem;
+    color: var(--foret-texte);
+  }
+  .bento > .case:nth-child(2) {
+    grid-column: 3;
+  }
+
+  /* Maquette du rapport */
+  .rapport {
+    flex: none;
+    width: min(100%, 20rem);
+    padding: 1.25rem;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--encre);
+    box-shadow: var(--ombre-flottante);
+  }
+  .rapport-tete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 650;
+    font-size: 0.95rem;
+  }
+  .rapport-badge {
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: var(--vif-pale);
+    color: var(--foret-2);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .jauge {
+    position: relative;
+    height: 8.5rem;
+    margin: 1.25rem 0 0.75rem;
+  }
+  .jauge span {
+    position: absolute;
+    left: calc(50% - 5px);
+    bottom: 1.5rem;
+    width: 10px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--c);
+    transform-origin: 50% 100%;
+    transform: rotate(var(--a)) translateY(-72px);
+  }
+  .jauge-valeur {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1.4rem;
+    text-align: center;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+  }
+  .jauge-valeur small {
+    font-size: 0.9rem;
+    color: var(--encre-3);
+    letter-spacing: 0;
+  }
+  .jauge-libelle {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.3rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--encre-3);
+  }
+  .rapport-lignes {
+    margin: 0;
+    padding: 0.6rem 0 0;
+    list-style: none;
+    border-top: 1px solid var(--filet);
+    font-size: 0.85rem;
+  }
+  .rapport-lignes li {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0;
+    color: var(--encre-2);
+  }
+  .rapport-lignes :global(svg) {
+    margin-left: auto;
+    color: var(--vif-fonce);
+  }
+  .point {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--c);
+  }
+  .rapport-bouton {
+    width: 100%;
+    margin-top: 0.9rem;
+  }
+  .rapport-note {
+    margin-top: 0.6rem;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--encre-3);
+  }
+
+  /* Mini-maquettes */
+  .mini-alerte {
+    padding: 0.8rem 0.9rem;
+    border-radius: 12px;
+    background: var(--eleve-fond);
+    font-size: 0.85rem;
+  }
+  .mini-alerte-titre {
+    font-weight: 700;
+    color: var(--eleve);
+  }
+  .mini-code {
+    margin: 0;
+    padding: 0.7rem 0.9rem;
+    border-radius: 12px;
+    background: var(--foret);
+    color: #cfe9dc;
+    font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mini-pilule {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.7rem 1rem;
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--ombre-pilule);
+    font-size: 0.85rem;
+  }
+  .mini-pilule span {
+    border-right: 2px solid var(--vif);
+    padding-right: 2px;
+  }
+  .mini-resultat {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.6rem;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--filet);
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .mini-terminal {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem;
+    border-radius: 12px;
+    background: var(--foret);
+    color: #e6f1eb;
+    font-size: 0.78rem;
+  }
+  .mini-terminal .v {
+    color: var(--vif);
+  }
+  .mini-terminal .sortie {
+    color: var(--foret-texte);
+  }
+  .mini-copier {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: var(--vif);
+    color: var(--encre);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+  .mini-frise {
+    margin: 0;
+    padding: 0 0 0 1.1rem;
+    list-style: none;
+    border-left: 2px solid var(--filet-fort);
+    font-size: 0.85rem;
+    display: grid;
+    gap: 0.7rem;
+  }
+  .mini-frise li {
+    position: relative;
+    color: var(--encre-2);
+  }
+  .mini-frise li::before {
+    content: '';
+    position: absolute;
+    left: calc(-1.1rem - 6px);
+    top: 0.4em;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--encre-3);
+  }
+  .mini-frise li:first-child::before {
+    background: var(--eleve);
+    border-color: var(--eleve);
+  }
+  .mini-frise li:last-child::before {
+    background: var(--vif);
+    border-color: var(--vif);
+  }
+  .mini-frise b {
+    color: var(--encre);
+    margin-right: 0.35rem;
+  }
+
+  .mini-commentaire {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--filet);
+    font-size: 0.85rem;
+  }
+  .mini-commentaire code {
+    font-weight: 600;
+    color: var(--foret-2);
+  }
+  .mini-avatar {
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: #e1e7ff;
+    color: #2f49b8;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex: none;
+  }
+  .mini-bot {
+    margin-left: 1.5rem;
+    color: var(--encre-2);
+  }
+  .mini-bot .mini-avatar {
+    background: var(--vif);
+    color: var(--foret);
+  }
+
+  /* Appel final */
+  .appel {
+    position: relative;
+    margin-top: 7rem;
+    padding: 9rem var(--gouttiere) 8rem;
+    overflow: hidden;
+  }
+  .flottantes {
+    position: absolute;
+    inset: 0;
+    max-width: var(--largeur);
+    margin-inline: auto;
+  }
+  .flottante {
+    position: absolute;
+    border-radius: 28%;
+    box-shadow: 0 18px 30px -18px rgb(5 41 26 / 0.45);
+  }
+  .appel-contenu {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    max-width: 44rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .appel-contenu .sous-titre {
+    max-width: 32rem;
+  }
+
+  @media (max-width: 64rem) {
+    .bento {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .case-foret {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+    .bento > .case:nth-child(2) {
+      grid-column: auto;
+    }
+  }
+  @media (max-width: 44rem) {
+    .hero {
+      height: 640px;
+    }
+    .hero :global(.sphere) {
+      bottom: -330px;
+    }
+    .bento {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .case-foret {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 1.75rem;
+    }
+    .rapport {
+      width: 100%;
+    }
+    .flottante:nth-child(even) {
+      display: none;
+    }
+    .appel {
+      padding-block: 6rem 5rem;
+    }
   }
 </style>
