@@ -1,0 +1,267 @@
+---
+import Base from '../layouts/Base.astro';
+import { DEPOT, lien } from '../lib/site';
+
+const etapes = [
+  { titre: 'Forkez le dépôt', texte: 'Puis créez une branche dédiée.', code: 'git switch -c runbook/disque-var-plein' },
+  { titre: 'Copiez le modèle', texte: 'Le nom du fichier décrit le problème, en kebab-case sans accent.', code: 'cp contributions/runbooks/_modele.md \\\n   contributions/runbooks/disque-var-plein.md' },
+  { titre: 'Rédigez', texte: 'Remplissez l’en-tête et les cinq sections : symptôme, diagnostic, remédiation, retour arrière, prévention.' },
+  { titre: 'Vérifiez en local', texte: 'Les mêmes contrôles que la CI, en quelques secondes.', code: 'pnpm install\npnpm validate' },
+  { titre: 'Ouvrez la pull request', texte: 'La CI publie un rapport en commentaire, puis un mainteneur relit. Une fois fusionnée, votre page est en ligne en quelques minutes.' },
+];
+
+const commandes = [
+  ['/retest', 'Tout le monde', 'Relance les vérifications.'],
+  ['/approve', 'Mainteneurs', 'Valide la contribution pour fusion.'],
+  ['/changes <message>', 'Mainteneurs', 'Demande des modifications au contributeur.'],
+  ['/risk high', 'Mainteneurs', 'Exige une seconde relecture (commandes à fort impact).'],
+  ['/label <nom>', 'Mainteneurs', 'Ajoute un label autorisé.'],
+  ['/spam', 'Mainteneurs', 'Ferme la pull request.'],
+  ['/convertir', 'Mainteneurs', 'Transforme une proposition d’issue en pull request.'],
+];
+
+const controles = [
+  ['En-tête et sections', 'Champs obligatoires, valeurs autorisées, sections dans l’ordre.'],
+  ['Secrets', 'Tokens, clés, mots de passe, IP publiques.'],
+  ['Commandes destructrices', 'Toujours précédées d’un avertissement et d’un retour arrière.'],
+  ['Contenu caché', 'Pas de commentaire HTML, de caractère invisible ni de consigne adressée à une IA.'],
+  ['Doublons', 'Un runbook proche existe peut-être déjà : mieux vaut le compléter.'],
+];
+---
+
+<Base titre="Contribuer" description="Publiez un runbook ou un postmortem sur Astreinte : par pull request, par formulaire ou en corrigeant une page existante.">
+  <div class="conteneur page">
+    <header class="tete">
+      <h1>Contribuer</h1>
+      <p>
+        Tout le contenu d'Astreinte vit dans un dépôt Git. Chaque contribution est relue avant publication, d'abord par la CI puis
+        par un membre de l'équipe.
+      </p>
+    </header>
+
+    <section aria-labelledby="choix" class="bloc">
+      <h2 id="choix">Choisissez votre façon de contribuer</h2>
+      <ul class="voies">
+        <li>
+          <h3>Pull request</h3>
+          <p>Vous connaissez Git : vous écrivez le fichier Markdown et ouvrez la PR vous-même. C'est le plus rapide.</p>
+          <a href="#etapes">Voir les étapes</a>
+        </li>
+        <li>
+          <h3>Formulaire</h3>
+          <p>Vous remplissez un formulaire sur GitHub ; un mainteneur le convertit en pull request à votre nom.</p>
+          <a href={`${DEPOT}/issues/new?template=proposer-runbook.yml`}>Ouvrir le formulaire</a>
+        </li>
+        <li>
+          <h3>Correction</h3>
+          <p>Une commande est fausse ou périmée ? Chaque page a un lien « Modifier cette page » en bas.</p>
+          <a href={lien('runbooks')}>Parcourir les runbooks</a>
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="etapes" class="bloc">
+      <h2 id="etapes">Publier par pull request</h2>
+      <ol class="etapes">
+        {
+          etapes.map((e) => (
+            <li>
+              <h3>{e.titre}</h3>
+              <p>{e.texte}</p>
+              {e.code && (
+                <pre>
+                  <code>{e.code}</code>
+                </pre>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+      <p class="suite">
+        Le guide complet, avec la convention de commits et les règles de contenu, est dans
+        <a href={`${DEPOT}/blob/main/CONTRIBUTING.md`}>CONTRIBUTING.md</a>.
+      </p>
+    </section>
+
+    <section aria-labelledby="controles" class="bloc">
+      <h2 id="controles">Ce que la CI vérifie</h2>
+      <p class="sous">Le rapport apparaît en commentaire de votre pull request, avec un score sur 100 et le numéro de ligne de chaque problème.</p>
+      <dl class="controles">
+        {
+          controles.map(([t, d]) => (
+            <div>
+              <dt>{t}</dt>
+              <dd>{d}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section aria-labelledby="gitops" class="bloc">
+      <h2 id="gitops">Commandes de modération</h2>
+      <p class="sous">À taper en commentaire de la pull request. Les commandes réservées aux mainteneurs sont ignorées pour les autres.</p>
+      <div class="table">
+        <table>
+          <thead><tr><th scope="col">Commande</th><th scope="col">Qui</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            {
+              commandes.map(([c, q, e]) => (
+                <tr>
+                  <td><code>{c}</code></td>
+                  <td>{q}</td>
+                  <td>{e}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .page {
+    padding-top: 2.5rem;
+  }
+  .tete h1 {
+    font-size: var(--t-2xl);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+  }
+  .tete p {
+    max-width: var(--mesure);
+    margin: 0.75rem 0 0;
+    color: var(--encre-2);
+    font-size: var(--t-l);
+    line-height: 1.45;
+  }
+  .bloc {
+    margin-top: 4rem;
+  }
+  .bloc > h2 {
+    font-size: var(--t-xl);
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--encre);
+  }
+  .sous {
+    color: var(--encre-2);
+    max-width: var(--mesure);
+  }
+  .voies {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .voies li {
+    padding: 1.5rem 1.5rem 1.5rem 0;
+    border-bottom: 1px solid var(--trait);
+  }
+  .voies li + li {
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--trait);
+  }
+  .voies h3 {
+    font-size: var(--t-l);
+  }
+  .voies p {
+    color: var(--encre-2);
+    margin: 0.5rem 0 1rem;
+  }
+  .voies a {
+    font-weight: 600;
+  }
+  .etapes {
+    list-style: none;
+    counter-reset: etape;
+    padding: 0;
+    margin: 0;
+  }
+  .etapes li {
+    counter-increment: etape;
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    column-gap: 1rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--trait);
+  }
+  .etapes li::before {
+    content: counter(etape);
+    grid-row: span 3;
+    font-size: var(--t-xl);
+    font-weight: 750;
+    color: var(--bipeur);
+    line-height: 1.1;
+  }
+  .etapes h3 {
+    font-size: var(--t-l);
+  }
+  .etapes p {
+    margin: 0.35rem 0 0;
+    color: var(--encre-2);
+    max-width: var(--mesure);
+  }
+  .etapes pre {
+    margin: 0.75rem 0 0;
+    padding: 0.75rem 1rem;
+    background: var(--code-fond);
+    border: 1px solid var(--trait);
+    border-radius: var(--r-m);
+    overflow-x: auto;
+    max-width: var(--mesure);
+  }
+  .suite {
+    margin-top: 1.5rem;
+  }
+  .controles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 0 2rem;
+    margin: 1.5rem 0 0;
+  }
+  .controles div {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--trait);
+  }
+  .controles dt {
+    font-weight: 650;
+  }
+  .controles dd {
+    margin: 0.25rem 0 0;
+    color: var(--encre-2);
+  }
+  .table {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.65rem 1rem 0.65rem 0;
+    border-bottom: 1px solid var(--trait);
+    vertical-align: top;
+  }
+  th {
+    font-size: var(--t-s);
+    color: var(--encre-2);
+    font-weight: 600;
+  }
+  td code {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  @media (max-width: 52rem) {
+    .voies li,
+    .voies li + li {
+      padding: 1.25rem 0;
+      border-left: 0;
+    }
+  }
+</style>

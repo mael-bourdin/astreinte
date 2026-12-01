@@ -1,0 +1,228 @@
+---
+import '../styles/global.css';
+import { lien, DEPOT } from '../lib/site';
+
+interface Props {
+  titre: string;
+  description: string;
+}
+const { titre, description } = Astro.props;
+const chemin = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/';
+const nav = [
+  { href: 'runbooks', libelle: 'Runbooks' },
+  { href: 'postmortems', libelle: 'Postmortems' },
+  { href: 'contribuer', libelle: 'Contribuer' },
+];
+const titreComplet = titre === 'Astreinte' ? 'Astreinte · Runbooks et postmortems infra' : `${titre} · Astreinte`;
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titreComplet}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href={lien('favicon.svg')} />
+    <meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f151d" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content={titreComplet} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="evitement" href="#contenu">Aller au contenu</a>
+    <header class="entete">
+      <div class="conteneur entete-ligne">
+        <a class="logo" href={lien()} aria-label="Astreinte, accueil">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"></rect>
+            <circle cx="12" cy="12" r="3.5" fill="var(--bipeur)"></circle>
+          </svg>
+          Astreinte
+        </a>
+        <nav aria-label="Navigation principale">
+          <ul>
+            {
+              nav.map(({ href, libelle }) => (
+                <li>
+                  <a href={lien(href)} aria-current={chemin.startsWith(`/${href}`) ? 'page' : undefined}>
+                    {libelle}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <button class="theme" type="button" aria-label="Changer de thème" title="Changer de thème">
+          <svg class="icone-lune" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>
+          <svg class="icone-soleil" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="contenu" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="pied">
+      <div class="conteneur pied-ligne">
+        <p>
+          Contenus sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>, écrits par la communauté.
+        </p>
+        <p><a href={DEPOT}>Code source et contributions sur GitHub</a></p>
+      </div>
+    </footer>
+
+    <script>
+      const bouton = document.querySelector<HTMLButtonElement>('.theme');
+      bouton?.addEventListener('click', () => {
+        const racine = document.documentElement;
+        const sombre = racine.dataset.theme ? racine.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        racine.dataset.theme = sombre ? 'light' : 'dark';
+        try {
+          localStorage.setItem('theme', racine.dataset.theme);
+        } catch {}
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .evitement {
+    position: absolute;
+    left: 1rem;
+    top: -3rem;
+    z-index: 10;
+    background: var(--encre);
+    color: var(--fond);
+    padding: 0.5rem 1rem;
+    border-radius: var(--r-m);
+  }
+  .evitement:focus {
+    top: 1rem;
+  }
+  main {
+    min-height: 70vh;
+  }
+  main:focus {
+    outline: none;
+  }
+  .entete {
+    border-bottom: 1px solid var(--trait);
+    background: var(--fond);
+  }
+  .entete-ligne {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3.75rem;
+  }
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 750;
+    font-size: var(--t-l);
+    letter-spacing: -0.02em;
+    color: var(--encre);
+    text-decoration: none;
+    margin-right: auto;
+  }
+  nav ul {
+    display: flex;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  nav a {
+    display: block;
+    padding: 0.4rem 0.7rem;
+    border-radius: var(--r-m);
+    color: var(--encre-2);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  nav a:hover {
+    color: var(--encre);
+    background: var(--surface-2);
+  }
+  nav a[aria-current='page'] {
+    color: var(--encre);
+    box-shadow: inset 0 -2px 0 var(--encre);
+    border-radius: 0;
+  }
+  .theme {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--trait);
+    border-radius: var(--r-m);
+    background: transparent;
+    color: var(--encre-2);
+    cursor: pointer;
+  }
+  .theme:hover {
+    color: var(--encre);
+    border-color: var(--trait-fort);
+  }
+  .icone-soleil {
+    display: none;
+  }
+  :global(:root[data-theme='dark']) .icone-soleil {
+    display: block;
+  }
+  :global(:root[data-theme='dark']) .icone-lune {
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .icone-soleil {
+      display: block;
+    }
+    :global(:root:not([data-theme='light'])) .icone-lune {
+      display: none;
+    }
+  }
+  .pied {
+    margin-top: 5rem;
+    border-top: 1px solid var(--trait);
+    color: var(--encre-2);
+    font-size: var(--t-s);
+  }
+  .pied-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-block: 1.5rem;
+  }
+  .pied p {
+    margin: 0;
+  }
+  @media (max-width: 40rem) {
+    .entete-ligne {
+      flex-wrap: wrap;
+      gap: 0.25rem 0.5rem;
+      padding-block: 0.5rem;
+    }
+    nav {
+      order: 3;
+      width: 100%;
+      margin-inline: -0.7rem;
+    }
+    .theme {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+</style>

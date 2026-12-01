@@ -1,0 +1,73 @@
+---
+import { render } from 'astro:content';
+import Fiche from '../../layouts/Fiche.astro';
+import { runbooks, type Runbook } from '../../lib/contenus';
+import { RISQUES, dureeFr } from '../../lib/site';
+
+export async function getStaticPaths() {
+  return (await runbooks()).map((runbook) => ({ params: { id: runbook.id }, props: { runbook } }));
+}
+const { runbook } = Astro.props as { runbook: Runbook };
+const { data } = runbook;
+const { Content, headings } = await render(runbook);
+const risque = RISQUES[data.risque];
+---
+
+<Fiche
+  titre={data.titre}
+  description={data.resume}
+  retour={{ href: 'runbooks', libelle: 'Tous les runbooks' }}
+  sections={headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, texte: h.text }))}
+  fichier={runbook.filePath!}
+  auteur={data.auteur}
+  github={data.github}
+  date={data.date}
+  miseAJour={data.mise_a_jour}
+>
+  <Fragment slot="meta">
+    <span class={`badge badge-${data.risque}`}>{risque.libelle}</span>
+    <span>{dureeFr(data.duree)} environ</span>
+    <ul class="technos" aria-label="Technologies">{data.technos.map((t) => <li class="techno">{t}</li>)}</ul>
+  </Fragment>
+  <div slot="chapeau" class="chapeau">
+    <p class="symptome"><span class="visuellement-cache">Symptôme : </span>{data.symptome}</p>
+    <p class="resume">{data.resume}</p>
+    <p class="aide-risque">{risque.aide}</p>
+  </div>
+  <Content />
+</Fiche>
+
+<style>
+  .technos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .chapeau {
+    margin-top: 1.25rem;
+    max-width: var(--mesure);
+  }
+  .symptome {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    background: var(--bipeur-fond);
+    color: var(--bipeur-encre);
+    border-left: 4px solid var(--bipeur);
+    border-radius: 0 var(--r-m) var(--r-m) 0;
+    font-family: var(--police-code);
+    font-size: var(--t-s);
+  }
+  .resume {
+    margin: 1rem 0 0;
+    font-size: var(--t-l);
+    line-height: 1.45;
+  }
+  .aide-risque {
+    margin: 0.5rem 0 0;
+    font-size: var(--t-s);
+    color: var(--encre-2);
+  }
+</style>

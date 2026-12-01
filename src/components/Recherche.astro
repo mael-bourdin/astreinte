@@ -1,0 +1,310 @@
+---
+import Entree from './Entree.astro';
+import { lien } from '../lib/site';
+import type { Element } from '../lib/contenus';
+
+interface Props {
+  elements: Element[];
+  /** Libellé du champ (visible). */
+  libelle: string;
+  exemple: string;
+  /** Affiche le filtre Runbooks / Postmortems. */
+  filtreType?: boolean;
+  grand?: boolean;
+}
+const { elements, libelle, exemple, filtreType = false, grand = false } = Astro.props;
+const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
+---
+
+<div class="recherche" data-recherche-racine>
+  <form class:list={['champ', { grand }]} role="search" action="" onsubmit="return false">
+    {
+      grand ? (
+        <h1 class="champ-libelle">
+          <label for="q">{libelle}</label>
+        </h1>
+      ) : (
+        <label for="q" class="visuellement-cache">
+          {libelle}
+        </label>
+      )
+    }
+    <div class="champ-boite">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+      <input id="q" name="q" type="search" autocomplete="off" spellcheck="false" placeholder={exemple} aria-describedby="compte" />
+      <kbd aria-hidden="true" class="raccourci">/</kbd>
+    </div>
+  </form>
+
+  <div class="filtres">
+    {
+      filtreType && (
+        <fieldset class="segments">
+          <legend class="visuellement-cache">Type de contenu</legend>
+          <label><input type="radio" name="type" value="" checked /> Tout</label>
+          <label><input type="radio" name="type" value="runbook" /> Runbooks</label>
+          <label><input type="radio" name="type" value="postmortem" /> Postmortems</label>
+        </fieldset>
+      )
+    }
+    <div class="technos" role="group" aria-label="Filtrer par technologie">
+      {
+        technos.map((t) => (
+          <button type="button" class="puce" aria-pressed="false" data-techno={t}>
+            {t}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <p id="compte" class="compte" aria-live="polite">{elements.length} résultat{elements.length > 1 ? 's' : ''}</p>
+
+  <ul class="liste">
+    {elements.map((e) => <Entree element={e} />)}
+  </ul>
+
+  <div class="vide" hidden>
+    <p class="vide-titre">Rien pour « <span data-vide-terme></span> » pour l'instant.</p>
+    <p>
+      Vous avez déjà résolu ce problème ? Votre procédure peut éviter une mauvaise nuit à quelqu'un d'autre.
+    </p>
+    <p class="vide-actions">
+      <a class="bouton" href={lien('contribuer')}>Écrire ce runbook</a>
+      <button type="button" class="bouton-texte" data-effacer>Effacer la recherche</button>
+    </p>
+  </div>
+</div>
+
+<script>
+  const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+
+  for (const racine of document.querySelectorAll<HTMLElement>('[data-recherche-racine]')) {
+    const champ = racine.querySelector<HTMLInputElement>('input[type=search]')!;
+    const entrees = [...racine.querySelectorAll<HTMLLIElement>('.entree')];
+    const puces = [...racine.querySelectorAll<HTMLButtonElement>('.puce')];
+    const types = [...racine.querySelectorAll<HTMLInputElement>('input[name=type]')];
+    const compte = racine.querySelector<HTMLElement>('.compte')!;
+    const vide = racine.querySelector<HTMLElement>('.vide')!;
+    const terme = racine.querySelector<HTMLElement>('[data-vide-terme]')!;
+
+    const params = new URLSearchParams(location.search);
+    champ.value = params.get('q') ?? '';
+    const technosInitiales = (params.get('techno') ?? '').split(',').filter(Boolean);
+    puces.forEach((p) => p.setAttribute('aria-pressed', String(technosInitiales.includes(p.dataset.techno!))));
+    const typeInitial = params.get('type') ?? '';
+    types.forEach((t) => (t.checked = t.value === typeInitial));
+
+    function appliquer() {
+      const mots = normaliser(champ.value).split(/\s+/).filter(Boolean);
+      const actives = puces.filter((p) => p.getAttribute('aria-pressed') === 'true').map((p) => p.dataset.techno!);
+      const type = types.find((t) => t.checked)?.value ?? '';
+      let visibles = 0;
+      for (const e of entrees) {
+        const texte = e.dataset.recherche!;
+        const technos = e.dataset.technos!.split(' ');
+        const ok =
+          mots.every((m) => texte.includes(m)) &&
+          actives.every((t) => technos.includes(t)) &&
+          (!type || e.dataset.type === type);
+        e.hidden = !ok;
+        if (ok) visibles++;
+      }
+      compte.textContent = `${visibles} résultat${visibles > 1 ? 's' : ''}`;
+      vide.hidden = visibles > 0;
+      terme.textContent = champ.value.trim() || actives.join(', ');
+
+      const url = new URL(location.href);
+      champ.value.trim() ? url.searchParams.set('q', champ.value.trim()) : url.searchParams.delete('q');
+      actives.length ? url.searchParams.set('techno', actives.join(',')) : url.searchParams.delete('techno');
+      type ? url.searchParams.set('type', type) : url.searchParams.delete('type');
+      history.replaceState(null, '', url);
+    }
+
+    champ.addEventListener('input', appliquer);
+    types.forEach((t) => t.addEventListener('change', appliquer));
+    puces.forEach((p) =>
+      p.addEventListener('click', () => {
+        p.setAttribute('aria-pressed', String(p.getAttribute('aria-pressed') !== 'true'));
+        appliquer();
+      }),
+    );
+    racine.querySelector('[data-effacer]')?.addEventListener('click', () => {
+      champ.value = '';
+      puces.forEach((p) => p.setAttribute('aria-pressed', 'false'));
+      appliquer();
+      champ.focus();
+    });
+    champ.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && champ.value) {
+        champ.value = '';
+        appliquer();
+      }
+    });
+    document.addEventListener('keydown', (ev) => {
+      const cible = ev.target as HTMLElement;
+      if (ev.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName) && !cible.isContentEditable) {
+        ev.preventDefault();
+        champ.focus();
+      }
+    });
+    appliquer();
+  }
+</script>
+
+<style>
+  .champ {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .champ-libelle {
+    margin: 0;
+    font-size: var(--t-2xl);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .champ-boite {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 1rem;
+    background: var(--surface);
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--r-m);
+    color: var(--encre-2);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .champ-boite:focus-within {
+    border-color: var(--bipeur);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bipeur) 30%, transparent);
+  }
+  .grand .champ-boite {
+    border-width: 2px;
+    border-color: var(--encre);
+  }
+  input[type='search'] {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--encre);
+    font: inherit;
+    font-size: var(--t-m);
+    padding: 0.8rem 0;
+    caret-color: var(--bipeur);
+  }
+  .grand input[type='search'] {
+    font-size: var(--t-l);
+    padding: 1rem 0;
+  }
+  input[type='search']:focus {
+    outline: none;
+  }
+  input[type='search']::placeholder {
+    color: var(--encre-2);
+    opacity: 0.75;
+  }
+  .champ-boite:focus-within .raccourci {
+    visibility: hidden;
+  }
+  .filtres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1rem;
+  }
+  .segments {
+    display: inline-flex;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--r-m);
+    padding: 2px;
+    margin: 0;
+  }
+  .segments label {
+    position: relative;
+    padding: 0.3rem 0.8rem;
+    border-radius: calc(var(--r-m) - 2px);
+    font-size: var(--t-s);
+    font-weight: 500;
+    color: var(--encre-2);
+    cursor: pointer;
+  }
+  .segments input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  .segments label:has(:checked) {
+    background: var(--encre);
+    color: var(--fond);
+  }
+  .segments label:has(:focus-visible) {
+    outline: 3px solid var(--bipeur);
+    outline-offset: 1px;
+  }
+  .technos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .puce {
+    font: inherit;
+    font-size: var(--t-s);
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--trait-fort);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--encre-2);
+    cursor: pointer;
+    min-height: 2rem;
+  }
+  .puce:hover {
+    color: var(--encre);
+    border-color: var(--encre-2);
+  }
+  .puce[aria-pressed='true'] {
+    background: var(--encre);
+    border-color: var(--encre);
+    color: var(--fond);
+  }
+  .compte {
+    margin: 1.75rem 0 0;
+    font-size: var(--t-s);
+    color: var(--encre-2);
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--encre);
+  }
+  .liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .vide {
+    padding: 2rem 0;
+    max-width: var(--mesure);
+  }
+  .vide-titre {
+    font-size: var(--t-l);
+    font-weight: 650;
+    margin: 0 0 0.5rem;
+  }
+  .vide p {
+    margin: 0 0 1rem;
+    color: var(--encre-2);
+  }
+  .vide-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+  }
+  @media (max-width: 40rem) {
+    .raccourci {
+      display: none;
+    }
+  }
+</style>

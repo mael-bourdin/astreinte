@@ -1,0 +1,102 @@
+---
+import { render } from 'astro:content';
+import Fiche from '../../layouts/Fiche.astro';
+import { postmortems, type Postmortem } from '../../lib/contenus';
+import { SEVERITES, dureeFr, dateFr } from '../../lib/site';
+
+export async function getStaticPaths() {
+  return (await postmortems()).map((postmortem) => ({ params: { id: postmortem.id }, props: { postmortem } }));
+}
+const { postmortem } = Astro.props as { postmortem: Postmortem };
+const { data } = postmortem;
+const { Content, headings } = await render(postmortem);
+---
+
+<Fiche
+  titre={data.titre}
+  description={data.resume}
+  retour={{ href: 'postmortems', libelle: 'Tous les postmortems' }}
+  sections={headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, texte: h.text }))}
+  fichier={postmortem.filePath!}
+  auteur={data.auteur}
+  github={data.github}
+  date={data.date}
+  miseAJour={data.mise_a_jour}
+>
+  <Fragment slot="meta">
+    <span class={`badge badge-${data.severite}`}>{data.severite} · {SEVERITES[data.severite]}</span>
+    <ul class="technos" aria-label="Technologies">{data.technos.map((t) => <li class="techno">{t}</li>)}</ul>
+  </Fragment>
+  <div slot="chapeau" class="chapeau">
+    <dl class="faits">
+      <div><dt>Date de l'incident</dt><dd><time datetime={data.date_incident.toISOString().slice(0, 10)}>{dateFr(data.date_incident)}</time></dd></div>
+      <div><dt>Durée de l'impact</dt><dd>{dureeFr(data.duree_impact)}</dd></div>
+      <div><dt>Sévérité</dt><dd>{data.severite}, {SEVERITES[data.severite].toLowerCase()}</dd></div>
+    </dl>
+    <p class="resume">{data.resume}</p>
+  </div>
+  <div class="postmortem"><Content /></div>
+</Fiche>
+
+<style>
+  .technos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .chapeau {
+    margin-top: 1.25rem;
+    max-width: var(--mesure);
+  }
+  .faits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2.5rem;
+    margin: 0;
+  }
+  .faits dt {
+    font-size: var(--t-xs);
+    color: var(--encre-2);
+  }
+  .faits dd {
+    margin: 0;
+    font-weight: 650;
+    font-size: var(--t-l);
+  }
+  .resume {
+    margin: 1.25rem 0 0;
+    font-size: var(--t-l);
+    line-height: 1.45;
+  }
+  /* La chronologie (liste qui suit « Chronologie ») devient une frise verticale. */
+  .postmortem :global(h2#chronologie + ul) {
+    list-style: none;
+    padding-left: 1.25rem;
+    border-left: 2px solid var(--trait-fort);
+  }
+  .postmortem :global(h2#chronologie + ul > li) {
+    position: relative;
+  }
+  .postmortem :global(h2#chronologie + ul > li::before) {
+    content: '';
+    position: absolute;
+    left: calc(-1.25rem - 6px);
+    top: 0.5em;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--fond);
+    border: 2px solid var(--encre-2);
+  }
+  .postmortem :global(h2#chronologie + ul > li:first-child::before) {
+    border-color: var(--eleve);
+    background: var(--eleve);
+  }
+  .postmortem :global(h2#chronologie + ul > li:last-child::before) {
+    border-color: var(--faible);
+    background: var(--faible);
+  }
+</style>

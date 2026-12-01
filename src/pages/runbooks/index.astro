@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import Recherche from '../../components/Recherche.astro';
+import { runbooks, depuisRunbook } from '../../lib/contenus';
+
+const elements = (await runbooks()).map(depuisRunbook);
+---
+
+<Base titre="Runbooks" description="Procédures de diagnostic et de remédiation pour les pannes d'infrastructure courantes.">
+  <section class="conteneur page">
+    <h1>Runbooks</h1>
+    <p class="intro">La procédure à suivre face à un symptôme précis : diagnostic, remédiation, retour arrière et prévention.</p>
+    <Recherche elements={elements} libelle="Rechercher un runbook" exemple="Symptôme, technologie, message d'erreur…" />
+  </section>
+</Base>
+
+<style>
+  .page {
+    padding-top: 2.5rem;
+  }
+  h1 {
+    font-size: var(--t-2xl);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+  }
+  .intro {
+    color: var(--encre-2);
+    max-width: var(--mesure);
+    margin: 0.75rem 0 2rem;
+  }
+</style>

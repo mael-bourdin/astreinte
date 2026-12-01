@@ -1,0 +1,139 @@
+---
+import { lien, RISQUES, SEVERITES, dureeFr, dateFr } from '../lib/site';
+import { texteRecherche, type Element } from '../lib/contenus';
+
+interface Props {
+  element: Element;
+}
+const { element: e } = Astro.props;
+const href = lien(`${e.type}s/${e.id}`);
+---
+
+<li class="entree" data-recherche={texteRecherche(e)} data-technos={e.technos.join(' ')} data-type={e.type}>
+  <a class="entree-lien" href={href}>
+    <span class="entree-titre">{e.titre}</span>
+    {e.type === 'runbook' ? <span class="entree-symptome">{e.accroche}</span> : <span class="entree-resume">{e.accroche}</span>}
+  </a>
+  <div class="entree-meta">
+    {
+      e.type === 'runbook' ? (
+        <>
+          <span class={`badge badge-${e.niveau}`} title={RISQUES[e.niveau as keyof typeof RISQUES].aide}>
+            {RISQUES[e.niveau as keyof typeof RISQUES].libelle}
+          </span>
+          <span class="entree-duree">{dureeFr(e.duree)}</span>
+        </>
+      ) : (
+        <>
+          <span class={`badge badge-${e.niveau}`}>
+            {e.niveau} · {SEVERITES[e.niveau as keyof typeof SEVERITES]}
+          </span>
+          <span class="entree-duree">
+            <time datetime={e.date.toISOString().slice(0, 10)}>{dateFr(e.date)}</time>
+          </span>
+        </>
+      )
+    }
+  </div>
+  <ul class="entree-technos" aria-label="Technologies">
+    {
+      e.technos.map((t) => (
+        <li class="techno">{t}</li>
+      ))
+    }
+  </ul>
+</li>
+
+<style>
+  .entree {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'lien meta'
+      'technos technos';
+    gap: 0.5rem 1.5rem;
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--trait);
+  }
+  .entree[hidden] {
+    display: none;
+  }
+  .entree-lien {
+    grid-area: lien;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    color: inherit;
+    text-decoration: none;
+    min-width: 0;
+  }
+  /* Toute la ligne est cliquable, la cible reste le lien (accessibilité). */
+  .entree-lien::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .entree:hover {
+    background: linear-gradient(90deg, var(--surface-2), transparent 80%);
+  }
+  .entree:has(.entree-lien:focus-visible) {
+    outline: 3px solid var(--bipeur);
+    outline-offset: 2px;
+  }
+  .entree-lien:focus-visible {
+    outline: none;
+  }
+  .entree-titre {
+    font-size: var(--t-l);
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .entree:hover .entree-titre {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .entree-symptome {
+    font-family: var(--police-code);
+    font-size: var(--t-s);
+    color: var(--encre-2);
+    padding-left: 0.75rem;
+    border-left: 3px solid var(--bipeur);
+  }
+  .entree-resume {
+    color: var(--encre-2);
+    max-width: var(--mesure);
+  }
+  .entree-meta {
+    grid-area: meta;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.35rem;
+  }
+  .entree-duree {
+    font-size: var(--t-s);
+    color: var(--encre-2);
+  }
+  .entree-technos {
+    grid-area: technos;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  @media (max-width: 40rem) {
+    .entree {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'lien' 'meta' 'technos';
+    }
+    .entree-meta {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+</style>

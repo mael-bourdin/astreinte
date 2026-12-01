@@ -1,0 +1,69 @@
+---
+import Base from '../layouts/Base.astro';
+import Recherche from '../components/Recherche.astro';
+import { runbooks, postmortems, depuisRunbook, depuisPostmortem } from '../lib/contenus';
+import { lien } from '../lib/site';
+
+const r = await runbooks();
+const p = await postmortems();
+const elements = [...r.map(depuisRunbook), ...p.map(depuisPostmortem)];
+const contributeurs = new Set([...r, ...p].map((e) => e.data.github)).size;
+---
+
+<Base titre="Astreinte" description="Runbooks et retours d'incident écrits par la communauté infra : retrouvez la procédure à partir de l'alerte reçue.">
+  <section class="conteneur accueil">
+    <Recherche
+      elements={elements}
+      libelle="Quelle alerte vient de sonner ?"
+      exemple="disque plein, certificat expiré, CrashLoopBackOff…"
+      filtreType
+      grand
+    />
+    <p class="chiffres">
+      {r.length} runbooks et {p.length} postmortems écrits par {contributeurs} personnes qui ont été d'astreinte avant vous.
+    </p>
+  </section>
+
+  <section class="conteneur appel" aria-labelledby="appel-titre">
+    <div>
+      <h2 id="appel-titre">Vous avez résolu une panne cette semaine ?</h2>
+      <p>
+        Écrivez la procédure pendant qu'elle est fraîche. Un fichier Markdown, une pull request, et la prochaine personne réveillée
+        à 3 h du matin gagnera une heure.
+      </p>
+    </div>
+    <a class="bouton" href={lien('contribuer')}>Contribuer un runbook</a>
+  </section>
+</Base>
+
+<style>
+  .accueil {
+    padding-top: clamp(2.5rem, 6vw, 5rem);
+    display: flex;
+    flex-direction: column;
+  }
+  .chiffres {
+    order: -1;
+    margin: 0 0 1rem;
+    color: var(--encre-2);
+    font-size: var(--t-s);
+  }
+  .appel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+    margin-top: 4rem;
+  }
+  .appel > div {
+    max-width: 44rem;
+  }
+  .appel h2 {
+    font-size: var(--t-xl);
+  }
+  .appel p {
+    margin: 0.5rem 0 0;
+    color: var(--encre-2);
+  }
+</style>

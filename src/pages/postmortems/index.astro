@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import Recherche from '../../components/Recherche.astro';
+import { postmortems, depuisPostmortem } from '../../lib/contenus';
+
+const elements = (await postmortems()).map(depuisPostmortem);
+---
+
+<Base titre="Postmortems" description="Retours d’incident sans reproche : chronologie, cause racine et actions correctives.">
+  <section class="conteneur page">
+    <h1>Postmortems</h1>
+    <p class="intro">Des incidents réels racontés sans reproche : ce qui s’est passé, pourquoi, et ce qui a changé ensuite.</p>
+    <Recherche elements={elements} libelle="Rechercher un postmortem" exemple="Technologie, cause, sévérité…" />
+  </section>
+</Base>
+
+<style>
+  .page {
+    padding-top: 2.5rem;
+  }
+  h1 {
+    font-size: var(--t-2xl);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+  }
+  .intro {
+    color: var(--encre-2);
+    max-width: var(--mesure);
+    margin: 0.75rem 0 2rem;
+  }
+</style>
