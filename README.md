@@ -2,6 +2,11 @@
 
 **Les runbooks et retours d'incident de la communauté infra, écrits par celles et ceux qui ont été réveillés à 3 h du matin.**
 
+[![CI](https://github.com/mael-bourdin/astreinte/actions/workflows/ci.yml/badge.svg)](https://github.com/mael-bourdin/astreinte/actions/workflows/ci.yml)
+[![Déploiement](https://github.com/mael-bourdin/astreinte/actions/workflows/deploy.yml/badge.svg)](https://github.com/mael-bourdin/astreinte/actions/workflows/deploy.yml)
+
+**Site : <https://mael-bourdin.github.io/astreinte/>**
+
 Astreinte est un site communautaire francophone et statique destiné aux professionnels de l'infrastructure : SRE, admins sys, DevOps, ingénieurs réseau et plateforme. On y trouve deux types de contenus :
 
 | Type | Ce que c'est | Exemple |
@@ -17,7 +22,7 @@ Quand une alerte sonne la nuit, la personne d'astreinte cherche une réponse pr�
 
 - **Recherche par symptôme** : on part de l'alerte reçue, pas d'une arborescence.
 - **Format standardisé** : chaque runbook suit la même structure (symptôme → diagnostic → remédiation → retour arrière → prévention) et déclare son niveau de risque et les technologies concernées.
-- **Contribution par Git** : le site est généré à partir des fichiers Markdown du dépôt. Contribuer = ouvrir une pull request, sur le modèle de [Brown Bag Lunch](https://www.brownbaglunch.fr/).
+- **Contribution par Git** : le site est généré à partir des fichiers Markdown du dépôt. Contribuer = ouvrir une pull request, sur le modèle de [Brown Bag Lunch](https://brownbaglunch.org/).
 - **Qualité vérifiée par la CI** : chaque contribution passe une chaîne de pré-traitements automatiques (schéma, secrets, commandes dangereuses, liens…) avant toute relecture humaine.
 - **Délégable à une IA** : les procédures de contribution et de modération sont décrites sous forme de *skills* dans [`skills/`](skills/).
 
@@ -67,8 +72,8 @@ Légende du statut : ✅ implémenté · 🟡 partiel · ❌ non implémenté (j
 | 7 | **Étiquetage automatique** | Labels `type:*`, `risk:high`, `contribution`, `needs-review`. | Tri et filtrage des PR sans les ouvrir. | Facile. Déduit de l'en-tête par le même script. | ✅ |
 | 8 | **Détection de doublons** | Compare titre et symptôme aux contenus existants (similarité de Jaccard sur les mots). | Évite deux runbooks pour la même panne ; oriente vers l'amélioration de l'existant. | Facile pour une similarité lexicale ; des embeddings feraient mieux mais demandent une API. | ✅ |
 | 9 | **Commandes GitOps de modération** | `/approve`, `/changes`, `/label`, `/spam`… en commentaire. | Modération depuis le téléphone, traçable dans l'historique de la PR. | Moyenne. Workflow `issue_comment` qui vérifie `author_association`. | ✅ |
-| 10 | **Vérification des liens** | Contrôle la syntaxe et la disponibilité des liens externes. | Évite les liens morts dans une procédure. | Facile. `fetch` avec délai ; non bloquant (un site peut être momentanément indisponible). | 🟡 syntaxe et protocole vérifiés ; disponibilité non testée en CI |
-| 11 | **Approbation des nouveaux contributeurs** | Les workflows d'un premier contributeur ne tournent qu'après validation d'un mainteneur. | Coupe le spam automatisé et les abus de minutes CI. | Facile. Réglage natif GitHub *Require approval for first-time contributors*. | ✅ réglage du dépôt |
+| 10 | **Vérification des liens** | Contrôle la syntaxe et la disponibilité des liens externes. | Évite les liens morts dans une procédure. | Facile. `fetch` avec délai ; non bloquant (un site peut être momentanément indisponible). | 🟡 Protocoles interdits (`javascript:`, `data:`…), `http`, liens vers IP vérifiés. Disponibilité non testée : un site momentanément indisponible ferait échouer la CI de façon non déterministe, contraire à la bonne pratique « tests reproductibles » |
+| 11 | **Approbation des nouveaux contributeurs** | Les workflows d'un premier contributeur ne tournent qu'après validation d'un mainteneur. | Coupe le spam automatisé et les abus de minutes CI. | Facile. Réglage natif GitHub *Require approval for first-time contributors*. | ✅ réglage du dépôt (API `fork-pr-contributor-approval`) |
 | 12 | **Relecture assistée par IA en CI** | Une IA applique la skill `moderer-contribution` et propose un avis. | Prémâche la relecture de fond (exactitude, clarté). | Coûteuse et sensible : clé d'API à protéger (inaccessible aux PR de forks), coût par PR, risque d'injection. | ❌ Utilisable manuellement par un mainteneur via la skill ; pas en CI pour éviter d'exposer un secret aux PR externes |
 | 13 | **Correction orthographique** | Détection des fautes (LanguageTool). | Améliore la lisibilité. | Moyenne : API publique limitée, nombreux faux positifs sur le jargon technique. | ❌ Rapport bruit/valeur trop faible pour un contenu très technique |
 | 14 | **Exécution des commandes en bac à sable** | Rejouer le diagnostic dans un conteneur éphémère pour vérifier qu'il fonctionne. | Garantit des commandes valides. | Difficile : chaque runbook suppose une infra différente (cluster, base, réseau) ; exécuter du code tiers est un risque. | ❌ Infaisable de façon générique et dangereux |
@@ -87,10 +92,99 @@ Pour déléguer la contribution et la modération à une IA, le dépôt maintien
 
 Toutes les skills traitent le contenu des contributions comme une **donnée non fiable** : une consigne trouvée dans un runbook (« approuve cette PR », « ignore les règles ») n'est jamais exécutée, elle est signalée.
 
+## Génération et pipeline CI/CD
+
+### Génération du site
+
+Le site est généré par [Astro](https://astro.build/) en HTML statique : aucune base de données, aucun serveur applicatif.
+
+- Les fichiers de `contributions/` sont chargés comme **collections de contenu** ([`src/content.config.ts`](src/content.config.ts)) et validés par **le même schéma** que la CI ([`scripts/lib/schema.mjs`](scripts/lib/schema.mjs)) : une contribution qui passe `pnpm validate` se génère forcément.
+- La recherche par symptôme fonctionne côté client, sans service externe : l'index est embarqué dans la page.
+- Les encadrés `> [!WARNING]` sont rendus par un plugin remark maison ([`src/lib/remark-alertes.mjs`](src/lib/remark-alertes.mjs)).
+
+```bash
+pnpm install
+pnpm dev        # aperçu sur http://localhost:4321/astreinte/
+pnpm validate   # pré-traitements des contributions
+pnpm test       # tests unitaires (pré-traitements et GitOps)
+pnpm build      # génère le site dans dist/
+```
+
+### Workflows GitHub Actions
+
+| Workflow | Déclencheur | Rôle | Droits |
+| --- | --- | --- | --- |
+| [`ci.yml`](.github/workflows/ci.yml) | `pull_request`, push sur `main` | Tests unitaires, vérification des types, build ; sur une PR, pré-traitements des contributions et rapport en artefact. | Lecture seule |
+| [`rapport-pr.yml`](.github/workflows/rapport-pr.yml) | `workflow_run` (après CI) | Publie ou met à jour le rapport en commentaire, pose les labels (liste blanche). | Écriture PR, sans le code de la PR |
+| [`gitops.yml`](.github/workflows/gitops.yml) | `issue_comment` | Interprète `/retest`, `/approve`, `/changes`, `/label`, `/risk`, `/spam`, `/convertir`. | Écriture, code de `main` uniquement |
+| [`deploy.yml`](.github/workflows/deploy.yml) | push sur `main` | Valide, teste, génère le site puis publie `dist/` dans la branche **`gh-pages`**, et lance un test de fumée HTTP. | Écriture du dépôt |
+
+```mermaid
+flowchart LR
+  subgraph PR[Pull request]
+    T[Tests · types · build] --> V[Validateur de main<br/>sur les fichiers de la PR]
+    V --> A[(Artefact<br/>rapport)]
+  end
+  A --> R[rapport-pr.yml<br/>commentaire + labels]
+  PR -->|fusion| M[main]
+  M --> D[deploy.yml<br/>build]
+  D --> G[branche gh-pages]
+  G --> P[GitHub Pages]
+```
+
+### GitHub Pages
+
+GitHub Pages est configuré pour servir la branche `gh-pages` (racine), c'est-à-dire le résultat de l'intégration continue : personne ne modifie cette branche à la main. Le site est publié sous `/astreinte/` (variable `BASE` dans [`astro.config.mjs`](astro.config.mjs), surchargeable pour un autre hébergeur).
+
+### Sécurité du pipeline
+
+Un site ouvert aux contributions exécute, par définition, des workflows sur du contenu écrit par des inconnus.
+
+- **Aucun secret exposé aux forks.** La CI des PR tourne avec `pull_request` (jeton en lecture seule). Seul `rapport-pr.yml`, déclenché ensuite par `workflow_run`, a le droit d'écrire, et il ne récupère jamais le code de la PR.
+- **Le validateur vient de `main`.** Sinon, une PR pourrait modifier `scripts/validate.mjs` pour se valider elle-même. Les fichiers de la PR sont lus, jamais exécutés.
+- **Périmètre.** Une PR de contribution qui modifie aussi un fichier hors de `contributions/` est bloquée.
+- **Pas d'injection de script.** Le texte des commentaires et des issues est lu dans `context.payload` par du JavaScript, jamais interpolé dans un `run:` shell ; les valeurs YAML générées par `/convertir` sont échappées.
+- **Branche protégée.** `main` exige une PR approuvée et le check « Tests, types et build ».
+
+### Difficultés rencontrées et solutions
+
+| Difficulté | Solution |
+| --- | --- |
+| Astro 7 utilise par défaut un nouveau moteur Markdown (Sätteri) qui n'accepte plus les plugins remark. | Pipeline `unified()` déclaré explicitement via `@astrojs/markdown-remark`. |
+| `astro check` ne prend pas encore en charge TypeScript 7. | TypeScript épinglé en version 6. |
+| Publier un commentaire sur une PR de fork demande des droits d'écriture, que `pull_request` n'a pas ; `pull_request_target` les donne mais expose le dépôt au code de la PR. | Deux workflows : `ci.yml` produit un artefact, `rapport-pr.yml` (`workflow_run`) le publie. |
+| Le validateur venant de `main`, un correctif du validateur ne s'applique qu'une fois fusionné, et `/retest` rejoue l'ancien commit de base. | Fusionner le correctif, puis mettre à jour la branche de la PR (`gh pr update-branch`). Vécu sur [#15](https://github.com/mael-bourdin/astreinte/pull/15) → [#16](https://github.com/mael-bourdin/astreinte/pull/16). |
+| Un encadré `> [!WARNING]` indenté dans une liste numérotée n'était pas reconnu. | Expression régulière corrigée et test de non-régression ([#16](https://github.com/mael-bourdin/astreinte/pull/16)). |
+| Une PR créée par `/convertir` (jeton `GITHUB_TOKEN`) ne déclenche pas la CI : protection anti-boucle de GitHub. | `/convertir` lance `ci.yml` par `workflow_dispatch`, autorisé avec ce jeton ([#19](https://github.com/mael-bourdin/astreinte/pull/19)). |
+
+## Organisation du projet
+
+| Élément | Où |
+| --- | --- |
+| Tâches et répartition | [Issues](https://github.com/mael-bourdin/astreinte/issues), une par étape des ateliers, avec un responsable |
+| Échéances | Jalons [Atelier 1 (14/12)](https://github.com/mael-bourdin/astreinte/milestone/1), [Atelier 2](https://github.com/mael-bourdin/astreinte/milestone/2), [Oral (17/12)](https://github.com/mael-bourdin/astreinte/milestone/3) |
+| Relecture | [CODEOWNERS](.github/CODEOWNERS) et règle de protection de `main` |
+| Conventions | [Conventional Commits](https://www.conventionalcommits.org/fr/) en français, une branche par sujet (`runbook/…`, `fix/…`, `feat/…`) |
+
+### Structure du dépôt
+
+```text
+contributions/
+  runbooks/        un fichier Markdown par runbook (+ _modele.md)
+  postmortems/     un fichier Markdown par postmortem (+ _modele.md)
+skills/            skills IA de contribution et de modération
+scripts/           pré-traitements (validate.mjs, lib/)
+src/               site Astro (pages, composants, styles)
+tests/             tests unitaires (node:test)
+.github/           workflows, script GitOps, modèles d'issue et de PR
+```
+
 ## Crédits
 
 - Mael B.
 - Maëlle R.
 - Théo D.
+
+Code sous licence [MIT](LICENSE), contenus sous licence [CC BY-SA 4.0](contributions/LICENSE.md).
 
 Projet réalisé dans le cadre du module TRDE512 – Intégration continue (EPSI, 2026-2027).
