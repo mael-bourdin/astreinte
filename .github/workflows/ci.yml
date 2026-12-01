@@ -1,0 +1,93 @@
+name: CI
+
+# Déclenché sans secret ni droit d'écriture : le code d'une PR de fork n'a accès à rien.
+# La publication du rapport est faite par rapport-pr.yml (workflow_run).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests, types et build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tests unitaires des pré-traitements
+        run: pnpm test
+      - name: Vérification des types
+        run: pnpm check
+      - name: Génération du site
+        run: pnpm build
+
+  pretraitements:
+    name: Pré-traitements des contributions
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Le validateur vient de la branche cible (code de confiance) ...
+      - name: Récupérer le validateur de la branche cible
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      # ... et analyse les fichiers de la PR, qui ne sont que lus, jamais exécutés.
+      - name: Récupérer les fichiers de la pull request
+        uses: actions/checkout@v7
+        with:
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: base/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: base/pnpm-lock.yaml
+      - name: Installer les dépendances du validateur
+        working-directory: base
+        run: pnpm install --frozen-lockfile --prod --ignore-scripts
+      - name: Lancer les pré-traitements
+        id: validation
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p rapport
+          set +e
+          node base/scripts/validate.mjs --racine pr --base "$BASE_SHA" \
+            --rapport rapport/rapport.md --json rapport/rapport.json
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat rapport/rapport.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Conserver le rapport
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-pretraitement
+          path: rapport/
+          retention-days: 7
+      - name: Échouer si erreur bloquante
+        if: steps.validation.outputs.code != '0'
+        run: |
+          echo "::error::La contribution comporte des erreurs bloquantes. Voir le rapport en commentaire de la PR."
+          exit 1

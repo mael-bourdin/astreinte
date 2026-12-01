@@ -1,0 +1,64 @@
+name: Rapport de PR
+
+# S'exécute dans le contexte du dépôt (droits d'écriture) APRÈS la CI.
+# Ne récupère jamais le code de la PR : il lit seulement l'artefact produit
+# par le validateur de confiance, et filtre les labels par liste blanche.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  publier:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Télécharger le rapport
+        id: artefact
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: rapport-pretraitement
+          path: rapport
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Commenter et étiqueter la PR
+        if: steps.artefact.outcome == 'success'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('node:fs');
+            const MARQUEUR = '<!-- astreinte-rapport -->';
+            const LABELS_AUTORISES = new Set(['contribution', 'type:runbook', 'type:postmortem', 'risk:high']);
+            const run = context.payload.workflow_run;
+
+            // Retrouver la PR à partir du commit analysé (fonctionne aussi pour les forks).
+            let numero = run.pull_requests?.[0]?.number;
+            if (!numero) {
+              const { data } = await github.rest.pulls.list({ ...context.repo, state: 'open', per_page: 100 });
+              numero = data.find((p) => p.head.sha === run.head_sha)?.number;
+            }
+            if (!numero) return core.notice('Aucune PR ouverte pour ce commit.');
+
+            const corps = fs.readFileSync('rapport/rapport.md', 'utf8').slice(0, 60000);
+            const bilan = JSON.parse(fs.readFileSync('rapport/rapport.json', 'utf8'));
+            if (!corps.startsWith(MARQUEUR)) return core.setFailed('Rapport inattendu, publication annulée.');
+
+            const commentaires = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: numero, per_page: 100 });
+            const existant = commentaires.find((c) => c.user.type === 'Bot' && c.body.startsWith(MARQUEUR));
+            if (existant) await github.rest.issues.updateComment({ ...context.repo, comment_id: existant.id, body: corps });
+            else await github.rest.issues.createComment({ ...context.repo, issue_number: numero, body: corps });
+
+            if (!bilan.fichiers?.length) return;
+            const labels = (bilan.labels ?? []).filter((l) => LABELS_AUTORISES.has(l));
+            labels.push(bilan.erreurs > 0 ? 'changes-requested' : 'needs-review');
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: numero, labels });
+            const retirer = bilan.erreurs > 0 ? 'needs-review' : 'changes-requested';
+            await github.rest.issues.removeLabel({ ...context.repo, issue_number: numero, name: retirer }).catch(() => {});
