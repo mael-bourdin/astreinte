@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Icone from '../components/Icone.astro';
 import { lien, DEPOT } from '../lib/site';
 
 interface Props {
@@ -9,11 +10,12 @@ interface Props {
 const { titre, description } = Astro.props;
 const chemin = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/';
 const nav = [
-  { href: 'runbooks', libelle: 'Runbooks' },
-  { href: 'postmortems', libelle: 'Postmortems' },
-  { href: 'contribuer', libelle: 'Contribuer' },
+  { href: '', libelle: 'Accueil', actif: chemin === '/' || chemin === '' },
+  { href: 'runbooks', libelle: 'Runbooks', actif: chemin.startsWith('/runbooks') },
+  { href: 'postmortems', libelle: 'Postmortems', actif: chemin.startsWith('/postmortems') },
+  { href: 'contribuer', libelle: 'Contribuer', actif: chemin.startsWith('/contribuer') },
 ];
-const titreComplet = titre === 'Astreinte' ? 'Astreinte · Runbooks et postmortems infra' : `${titre} · Astreinte`;
+const titreComplet = titre === 'Astreinte' ? 'Astreinte, les runbooks de la communauté infra' : `${titre} · Astreinte`;
 ---
 
 <!doctype html>
@@ -25,48 +27,62 @@ const titreComplet = titre === 'Astreinte' ? 'Astreinte · Runbooks et postmorte
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     <link rel="icon" type="image/svg+xml" href={lien('favicon.svg')} />
-    <meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f151d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#04060d" />
     <meta property="og:title" content={titreComplet} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
-    <script is:inline>
-      try {
-        const t = localStorage.getItem('theme');
-        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-      } catch {}
-    </script>
   </head>
   <body>
     <a class="evitement" href="#contenu">Aller au contenu</a>
     <header class="entete">
-      <div class="conteneur entete-ligne">
-        <a class="logo" href={lien()} aria-label="Astreinte, accueil">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"></rect>
-            <circle cx="12" cy="12" r="3.5" fill="var(--bipeur)"></circle>
-          </svg>
-          Astreinte
+      <a class="logo" href={lien()} aria-label="Astreinte, accueil">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="8" fill="#3D6BFF"></rect>
+          <rect x="0.5" y="0.5" width="27" height="27" rx="7.5" stroke="#fff" stroke-opacity="0.25"></rect>
+          <path d="M6 15h3.5l2-5.5 3 9 2-4.5H22" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        Astreinte
+      </a>
+
+      <nav class="nav verre" aria-label="Navigation principale">
+        <ul>
+          {
+            nav.map((n) => (
+              <li>
+                <a href={lien(n.href)} aria-current={n.actif ? 'page' : undefined}>
+                  {n.libelle}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div class="actions">
+        <a class="lien-github" href={DEPOT}>
+          <Icone nom="github" taille={18} />
+          <span>GitHub</span>
         </a>
-        <nav aria-label="Navigation principale">
-          <ul>
-            {
-              nav.map(({ href, libelle }) => (
-                <li>
-                  <a href={lien(href)} aria-current={chemin.startsWith(`/${href}`) ? 'page' : undefined}>
-                    {libelle}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-        </nav>
-        <button class="theme" type="button" aria-label="Changer de thème" title="Changer de thème">
-          <svg class="icone-lune" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>
-          <svg class="icone-soleil" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
-        </button>
+        <a class="bouton bouton-clair" href={lien('contribuer')}>Proposer un runbook</a>
       </div>
+
+      <details class="menu">
+        <summary aria-label="Ouvrir le menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </summary>
+        <div class="menu-panneau verre">
+          {
+            nav.map((n) => (
+              <a href={lien(n.href)} aria-current={n.actif ? 'page' : undefined}>
+                {n.libelle}
+              </a>
+            ))
+          }
+          <a href={DEPOT}>GitHub</a>
+          <a class="bouton bouton-clair" href={lien('contribuer')}>Proposer un runbook</a>
+        </div>
+      </details>
     </header>
 
     <main id="contenu" tabindex="-1">
@@ -74,25 +90,35 @@ const titreComplet = titre === 'Astreinte' ? 'Astreinte · Runbooks et postmorte
     </main>
 
     <footer class="pied">
-      <div class="conteneur pied-ligne">
-        <p>
-          Contenus sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>, écrits par la communauté.
-        </p>
-        <p><a href={DEPOT}>Code source et contributions sur GitHub</a></p>
+      <div class="conteneur pied-grille">
+        <div class="pied-marque">
+          <p class="pied-logo">Astreinte</p>
+          <p>Les runbooks et retours d’incident de la communauté infra, relus avant publication.</p>
+        </div>
+        <nav class="pied-liens" aria-label="Pied de page">
+          <div>
+            <p>Explorer</p>
+            <a href={lien('runbooks')}>Runbooks</a>
+            <a href={lien('postmortems')}>Postmortems</a>
+          </div>
+          <div>
+            <p>Contribuer</p>
+            <a href={lien('contribuer')}>Guide</a>
+            <a href={`${DEPOT}/issues/new?template=proposer-runbook.yml`}>Proposer sans Git</a>
+            <a href={`${DEPOT}/issues/new?template=signaler-probleme.yml`}>Signaler un problème</a>
+          </div>
+          <div>
+            <p>Projet</p>
+            <a href={DEPOT}>Code source</a>
+            <a href={`${DEPOT}/tree/main/skills`}>Skills IA</a>
+          </div>
+        </nav>
+      </div>
+      <div class="conteneur pied-bas">
+        <p>Contenus sous licence CC BY-SA 4.0, code sous licence MIT.</p>
+        <p>Mael B., Maëlle R. et Théo D., EPSI 2026-2027</p>
       </div>
     </footer>
-
-    <script>
-      const bouton = document.querySelector<HTMLButtonElement>('.theme');
-      bouton?.addEventListener('click', () => {
-        const racine = document.documentElement;
-        const sombre = racine.dataset.theme ? racine.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-        racine.dataset.theme = sombre ? 'light' : 'dark';
-        try {
-          localStorage.setItem('theme', racine.dataset.theme);
-        } catch {}
-      });
-    </script>
   </body>
 </html>
 
@@ -100,129 +126,200 @@ const titreComplet = titre === 'Astreinte' ? 'Astreinte · Runbooks et postmorte
   .evitement {
     position: absolute;
     left: 1rem;
-    top: -3rem;
-    z-index: 10;
-    background: var(--encre);
+    top: -4rem;
+    z-index: 100;
+    padding: 0.6rem 1rem;
+    border-radius: var(--r-s);
+    background: var(--texte);
     color: var(--fond);
-    padding: 0.5rem 1rem;
-    border-radius: var(--r-m);
   }
   .evitement:focus {
     top: 1rem;
   }
   main {
-    min-height: 70vh;
+    position: relative;
   }
   main:focus {
     outline: none;
   }
+
   .entete {
-    border-bottom: 1px solid var(--trait);
-    background: var(--fond);
-  }
-  .entete-ligne {
-    display: flex;
+    position: relative;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 1rem;
-    min-height: 3.75rem;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding: 1.25rem var(--gouttiere);
   }
   .logo {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    font-weight: 750;
-    font-size: var(--t-l);
+    gap: 0.6rem;
+    justify-self: start;
+    font-size: 1.15rem;
+    font-weight: 700;
     letter-spacing: -0.02em;
-    color: var(--encre);
     text-decoration: none;
-    margin-right: auto;
   }
-  nav ul {
+  .nav {
+    border-radius: 999px;
+    padding: 0.3rem;
+    background: rgb(255 255 255 / 0.05);
+  }
+  .nav ul {
     display: flex;
-    gap: 0.25rem;
-    list-style: none;
+    gap: 0.15rem;
     margin: 0;
     padding: 0;
+    list-style: none;
   }
-  nav a {
+  .nav a {
     display: block;
-    padding: 0.4rem 0.7rem;
-    border-radius: var(--r-m);
-    color: var(--encre-2);
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    color: var(--texte-2);
+    font-size: 0.92rem;
+    font-weight: 600;
     text-decoration: none;
-    font-weight: 500;
+    transition: color 0.15s, background-color 0.15s;
   }
-  nav a:hover {
-    color: var(--encre);
-    background: var(--surface-2);
+  .nav a:hover {
+    color: var(--texte);
   }
-  nav a[aria-current='page'] {
-    color: var(--encre);
-    box-shadow: inset 0 -2px 0 var(--encre);
-    border-radius: 0;
+  .nav a[aria-current='page'] {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--texte);
   }
-  .theme {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 1px solid var(--trait);
-    border-radius: var(--r-m);
-    background: transparent;
-    color: var(--encre-2);
-    cursor: pointer;
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1.25rem;
   }
-  .theme:hover {
-    color: var(--encre);
-    border-color: var(--trait-fort);
+  .lien-github {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--texte-2);
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
   }
-  .icone-soleil {
+  .lien-github:hover {
+    color: var(--texte);
+  }
+  .menu {
     display: none;
   }
-  :global(:root[data-theme='dark']) .icone-soleil {
-    display: block;
-  }
-  :global(:root[data-theme='dark']) .icone-lune {
-    display: none;
-  }
-  @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme='light'])) .icone-soleil {
-      display: block;
-    }
-    :global(:root:not([data-theme='light'])) .icone-lune {
-      display: none;
-    }
-  }
+
   .pied {
-    margin-top: 5rem;
-    border-top: 1px solid var(--trait);
-    color: var(--encre-2);
-    font-size: var(--t-s);
+    position: relative;
+    margin-top: 8rem;
+    border-top: 1px solid var(--filet);
+    color: var(--texte-2);
+    font-size: 0.92rem;
   }
-  .pied-ligne {
+  .pied-grille {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2.5rem 4rem;
+    padding-block: 3.5rem 2.5rem;
+  }
+  .pied-marque {
+    max-width: 20rem;
+  }
+  .pied-logo {
+    color: var(--texte);
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 0.6rem;
+  }
+  .pied-liens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.5rem 4rem;
+  }
+  .pied-liens div {
+    display: grid;
+    gap: 0.55rem;
+    align-content: start;
+  }
+  .pied-liens p {
+    color: var(--texte);
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+  }
+  .pied-liens a {
+    text-decoration: none;
+  }
+  .pied-liens a:hover {
+    color: var(--texte);
+  }
+  .pied-bas {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem 2rem;
-    padding-block: 1.5rem;
+    padding-block: 1.5rem 2.5rem;
+    border-top: 1px solid var(--filet);
+    color: var(--texte-3);
+    font-size: 0.82rem;
   }
-  .pied p {
-    margin: 0;
-  }
-  @media (max-width: 40rem) {
-    .entete-ligne {
-      flex-wrap: wrap;
-      gap: 0.25rem 0.5rem;
-      padding-block: 0.5rem;
+
+  @media (max-width: 60rem) {
+    .entete {
+      grid-template-columns: 1fr auto;
     }
-    nav {
-      order: 3;
-      width: 100%;
-      margin-inline: -0.7rem;
+    .nav,
+    .actions {
+      display: none;
     }
-    .theme {
+    .menu {
+      display: block;
+      position: relative;
+    }
+    .menu summary {
+      display: grid;
+      place-items: center;
       width: 2.75rem;
       height: 2.75rem;
+      border: 1px solid var(--filet);
+      border-radius: var(--r-m);
+      background: var(--verre);
+      list-style: none;
+      cursor: pointer;
+    }
+    .menu summary::-webkit-details-marker {
+      display: none;
+    }
+    .menu-panneau {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.5rem);
+      display: grid;
+      gap: 0.25rem;
+      min-width: 15rem;
+      padding: 0.5rem;
+      border-radius: var(--r-l);
+      background: rgb(14 21 40 / 0.92);
+    }
+    .menu-panneau a:not(.bouton) {
+      padding: 0.7rem 0.85rem;
+      border-radius: var(--r-s);
+      color: var(--texte-2);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .menu-panneau a[aria-current='page'] {
+      background: var(--verre-fort);
+      color: var(--texte);
+    }
+    .menu-panneau .bouton {
+      margin-top: 0.35rem;
     }
   }
 </style>

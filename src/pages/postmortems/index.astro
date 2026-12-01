@@ -1,31 +1,53 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Recherche from '../../components/Recherche.astro';
+import Lumiere from '../../components/Lumiere.astro';
+import RechercheAlerte from '../../components/RechercheAlerte.astro';
+import Catalogue from '../../components/Catalogue.astro';
 import { postmortems, depuisPostmortem } from '../../lib/contenus';
 
 const elements = (await postmortems()).map(depuisPostmortem);
+const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
 ---
 
 <Base titre="Postmortems" description="Retours d’incident sans reproche : chronologie, cause racine et actions correctives.">
-  <section class="conteneur page">
-    <h1>Postmortems</h1>
-    <p class="intro">Des incidents réels racontés sans reproche : ce qui s’est passé, pourquoi, et ce qui a changé ensuite.</p>
-    <Recherche elements={elements} libelle="Rechercher un postmortem" exemple="Technologie, cause, sévérité…" />
+  <Lumiere hauteur="700px" />
+  <section class="conteneur ouverture">
+    <p class="badge">{elements.length} postmortems publiés</p>
+    <h1 class="titre-affiche">
+      <span>Les postmortems.</span>
+      <span class="degrade">Des nuits racontées sans reproche.</span>
+    </h1>
+    <p class="chapo">Ce qui s’est passé, pourquoi, et ce qui a changé ensuite.</p>
+    <RechercheAlerte technos={technos} avecType={false} />
   </section>
+  <div class="conteneur bloc">
+    <Catalogue elements={elements} titre="Tous les postmortems" />
+  </div>
 </Base>
 
 <style>
-  .page {
-    padding-top: 2.5rem;
+  .ouverture {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding-top: clamp(3rem, 7vw, 4.5rem);
+    text-align: center;
   }
-  h1 {
-    font-size: var(--t-2xl);
-    font-weight: 750;
-    letter-spacing: -0.03em;
+  .ouverture h1 span {
+    display: block;
   }
-  .intro {
-    color: var(--encre-2);
-    max-width: var(--mesure);
-    margin: 0.75rem 0 2rem;
+  .ouverture h1 {
+    font-size: clamp(2.3rem, 1.2rem + 3.8vw, 3.75rem);
+  }
+  .ouverture .chapo {
+    max-width: 38rem;
+    margin-bottom: 0.5rem;
+  }
+  .bloc {
+    position: relative;
+    margin-top: 5rem;
   }
 </style>

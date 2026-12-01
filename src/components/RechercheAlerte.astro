@@ -1,0 +1,159 @@
+---
+// Zone « collez votre alerte » : on part du message reçu, pas d’une arborescence.
+// Sans `action`, elle filtre le catalogue de la page ; avec, elle mène à cette page.
+import Icone from './Icone.astro';
+import { techno } from '../lib/icones';
+
+interface Props {
+  technos: string[];
+  action?: string;
+  avecType?: boolean;
+}
+const { technos, action, avecType = true } = Astro.props;
+---
+
+<form class="alerte verre" role="search" action={action ?? ''} method="get" data-recherche>
+  <label for="q" class="visuellement-cache">Message de l’alerte ou symptôme</label>
+  <textarea
+    id="q"
+    name="q"
+    rows="2"
+    spellcheck="false"
+    autocomplete="off"
+    placeholder="Collez le message de l’alerte : OOM command not allowed when used memory > 'maxmemory'"></textarea>
+  <div class="options">
+    <label class="choix">
+      <span class="visuellement-cache">Technologie</span>
+      <Icone nom="puce" taille={14} />
+      <select name="techno">
+        <option value="">Toutes les technos</option>
+        {technos.map((t) => <option value={t}>{techno(t).libelle}</option>)}
+      </select>
+    </label>
+    {
+      avecType && (
+        <label class="choix">
+          <span class="visuellement-cache">Type de contenu</span>
+          <Icone nom="livre" taille={14} />
+          <select name="type">
+            <option value="">Runbooks et postmortems</option>
+            <option value="runbook">Runbooks</option>
+            <option value="postmortem">Postmortems</option>
+          </select>
+        </label>
+      )
+    }
+    <span class="indice" aria-hidden="true">Entrée ↵</span>
+    <button class="bouton bouton-principal" type="submit">Chercher</button>
+  </div>
+</form>
+
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-recherche]')) {
+    const zone = form.querySelector('textarea')!;
+    // Entrée lance la recherche ; Maj+Entrée garde un retour à la ligne.
+    zone.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault();
+        form.requestSubmit();
+      }
+    });
+  }
+</script>
+
+<style>
+  .alerte {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    width: 100%;
+    max-width: 47.5rem;
+    margin-inline: auto;
+    padding: 1.1rem 1rem 0.9rem 1.25rem;
+    border-color: rgb(175 196 255 / 0.22);
+    border-radius: var(--r-l);
+    background: rgb(14 21 40 / 0.72);
+    box-shadow: 0 24px 80px -12px rgb(46 84 255 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.06);
+    text-align: left;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .alerte:focus-within {
+    border-color: rgb(175 196 255 / 0.5);
+    box-shadow: 0 24px 80px -8px rgb(46 84 255 / 0.45), 0 0 0 4px rgb(61 107 255 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  }
+  textarea {
+    width: 100%;
+    min-height: 3.5rem;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--texte);
+    font-family: var(--police-code);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    resize: none;
+    outline: none;
+    caret-color: var(--bleu-pale);
+  }
+  textarea::placeholder {
+    color: var(--texte-3);
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .choix {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--filet);
+    border-radius: var(--r-s);
+    background: rgb(255 255 255 / 0.05);
+    color: var(--texte-2);
+    cursor: pointer;
+  }
+  .choix:hover,
+  .choix:focus-within {
+    border-color: var(--filet-fort);
+    color: var(--texte);
+  }
+  select {
+    appearance: none;
+    border: 0;
+    padding: 0.3rem 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+  }
+  select option {
+    background: var(--surface);
+    color: var(--texte);
+  }
+  .indice {
+    margin-left: auto;
+    color: var(--texte-3);
+    font-family: var(--police-code);
+    font-size: 0.75rem;
+  }
+  @media (max-width: 40rem) {
+    textarea {
+      min-height: 5.25rem;
+    }
+    .indice {
+      display: none;
+    }
+    .options .bouton {
+      width: 100%;
+      margin-top: 0.25rem;
+    }
+  }
+</style>

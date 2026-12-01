@@ -1,0 +1,140 @@
+---
+import Icone from './Icone.astro';
+import { lien, RISQUES, SEVERITES, dureeFr } from '../lib/site';
+import { texteRecherche, type Element } from '../lib/contenus';
+import { techno } from '../lib/icones';
+
+interface Props {
+  element: Element;
+}
+const { element: e } = Astro.props;
+const estRunbook = e.type === 'runbook';
+---
+
+<li class="ligne" data-recherche={texteRecherche(e)} data-technos={e.technos.join(' ')} data-type={e.type}>
+  <span class="tuile" aria-hidden="true"><Icone nom={techno(e.technos[0]).icone} taille={20} /></span>
+  <div class="texte">
+    <a class="titre" href={lien(`${e.type}s/${e.id}`)}>{e.titre}</a>
+    <p class="accroche">{e.accroche}</p>
+  </div>
+  <div class="meta">
+    {
+      estRunbook ? (
+        <span class={`risque risque-${e.niveau}`}>{RISQUES[e.niveau as keyof typeof RISQUES].libelle}</span>
+      ) : (
+        <span class={`risque risque-${e.niveau}`}>
+          {e.niveau} {SEVERITES[e.niveau as keyof typeof SEVERITES].toLowerCase()}
+        </span>
+      )
+    }
+    <span class="duree">{dureeFr(e.duree)}<span class="visuellement-cache">{estRunbook ? ' de procédure' : ' d’impact'}</span></span>
+    <span class="auteur">{estRunbook ? 'Runbook' : 'Postmortem'}, par {e.auteur}</span>
+  </div>
+  <Icone nom="chevron" taille={18} class="chevron" />
+</li>
+
+<style>
+  .ligne {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--filet);
+    border-radius: var(--r-l);
+    background: rgb(255 255 255 / 0.025);
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .ligne[hidden] {
+    display: none;
+  }
+  .ligne:hover {
+    border-color: rgb(175 196 255 / 0.28);
+    background: rgb(61 107 255 / 0.07);
+  }
+  .ligne:has(.titre:focus-visible) {
+    outline: 2px solid var(--bleu-pale);
+    outline-offset: 3px;
+  }
+  .tuile {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--filet);
+    border-radius: var(--r-m);
+    background: rgb(255 255 255 / 0.04);
+    color: var(--bleu-pale);
+  }
+  .titre {
+    font-weight: 650;
+    font-size: 1.05rem;
+    letter-spacing: -0.015em;
+    text-decoration: none;
+  }
+  .titre::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .titre:focus-visible {
+    outline: none;
+  }
+  .accroche {
+    margin-top: 0.2rem;
+    overflow: hidden;
+    color: var(--texte-3);
+    font-family: var(--police-code);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .meta {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: end;
+    align-items: center;
+    gap: 0.3rem 0.85rem;
+  }
+  .duree {
+    color: var(--texte);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .auteur {
+    grid-column: 1 / -1;
+    color: var(--texte-3);
+    font-size: 0.8rem;
+  }
+  .ligne :global(.chevron) {
+    color: var(--texte-3);
+    transition: transform 0.2s, color 0.2s;
+  }
+  .ligne:hover :global(.chevron) {
+    color: var(--bleu-pale);
+    transform: translateX(3px);
+  }
+  @media (max-width: 44rem) {
+    .ligne {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+      padding: 1rem;
+    }
+    .tuile,
+    .ligne :global(.chevron) {
+      display: none;
+    }
+    .accroche {
+      white-space: normal;
+    }
+    .meta {
+      grid-template-columns: auto auto 1fr;
+      justify-items: start;
+    }
+    .auteur {
+      grid-column: auto;
+    }
+  }
+</style>

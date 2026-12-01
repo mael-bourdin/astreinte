@@ -1,0 +1,68 @@
+---
+// Fond lumineux : halo bleu, faisceaux qui tombent du haut, quadrillage très discret. Décoratif.
+interface Props {
+  hauteur?: string;
+}
+const { hauteur = '1100px' } = Astro.props;
+const faisceaux = [
+  [28, 14, 120, 0.22], [38, 7, 80, 0.18], [48, 0, 140, 0.26], [58, -7, 80, 0.18], [68, -14, 120, 0.22], [20, 22, 60, 0.1], [76, -22, 60, 0.1],
+];
+---
+
+<div class="lumiere" style={`--h:${hauteur}`} aria-hidden="true">
+  <div class="halo"></div>
+  {faisceaux.map(([x, r, w, o]) => <span class="faisceau" style={`--x:${x}%;--r:${r}deg;--w:${w}px;--o:${o}`} />)}
+  <div class="quadrillage"></div>
+</div>
+
+<style>
+  .lumiere {
+    position: absolute;
+    inset: -5.5rem 0 auto 0; /* passe derrière l’en-tête */
+    height: calc(var(--h) + 5.5rem);
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .halo {
+    position: absolute;
+    left: 50%;
+    top: -320px;
+    width: min(1100px, 120vw);
+    height: 560px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: rgb(45 85 255 / 0.5);
+    filter: blur(160px);
+  }
+  .faisceau {
+    position: absolute;
+    top: -80px;
+    left: var(--x);
+    width: var(--w);
+    height: 900px;
+    transform: rotate(var(--r));
+    transform-origin: top center;
+    background: linear-gradient(180deg, rgb(178 199 255 / var(--o)), transparent 80%);
+    filter: blur(32px);
+    animation: respirer 9s ease-in-out infinite alternate;
+  }
+  .faisceau:nth-child(odd) {
+    animation-delay: -4s;
+  }
+  .quadrillage {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, #000 30%, transparent 75%);
+  }
+  @keyframes respirer {
+    from {
+      opacity: 0.65;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>

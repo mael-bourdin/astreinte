@@ -1,69 +1,439 @@
 ---
 import Base from '../layouts/Base.astro';
-import Recherche from '../components/Recherche.astro';
+import Lumiere from '../components/Lumiere.astro';
+import RechercheAlerte from '../components/RechercheAlerte.astro';
+import Catalogue from '../components/Catalogue.astro';
+import Icone from '../components/Icone.astro';
 import { runbooks, postmortems, depuisRunbook, depuisPostmortem } from '../lib/contenus';
-import { lien } from '../lib/site';
+import { lien, RISQUES, DEPOT } from '../lib/site';
+import { techno } from '../lib/icones';
 
 const r = await runbooks();
 const p = await postmortems();
 const elements = [...r.map(depuisRunbook), ...p.map(depuisPostmortem)];
-const contributeurs = new Set([...r, ...p].map((e) => e.data.github)).size;
+const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
+const vedette = r.find((x) => x.id === 'disque-var-plein-postgresql') ?? r[0];
+const etapes = ['Symptôme', 'Diagnostic', 'Remédiation', 'Retour arrière', 'Prévention'];
 ---
 
-<Base titre="Astreinte" description="Runbooks et retours d'incident écrits par la communauté infra : retrouvez la procédure à partir de l'alerte reçue.">
-  <section class="conteneur accueil">
-    <Recherche
-      elements={elements}
-      libelle="Quelle alerte vient de sonner ?"
-      exemple="disque plein, certificat expiré, CrashLoopBackOff…"
-      filtreType
-      grand
-    />
-    <p class="chiffres">
-      {r.length} runbooks et {p.length} postmortems écrits par {contributeurs} personnes qui ont été d'astreinte avant vous.
+<Base titre="Astreinte" description="Collez le message de l’alerte : Astreinte retrouve le runbook écrit par quelqu’un qui a déjà résolu la panne.">
+  <Lumiere />
+
+  <section class="ouverture conteneur">
+    <p class="badge">{r.length} runbooks relus par la communauté</p>
+    <h1 class="titre-affiche">
+      <span>L’alerte vient de sonner.</span>
+      <span class="degrade">La procédure est déjà écrite.</span>
+    </h1>
+    <p class="chapo">
+      Collez le message reçu. Astreinte retrouve le runbook écrit par quelqu’un qui a déjà résolu cette panne, avec chaque commande et
+      son retour arrière.
     </p>
+    <RechercheAlerte technos={technos} />
+    <ul class="technos" aria-label="Technologies déjà couvertes">
+      <li class="technos-titre">Déjà couvert</li>
+      {
+        technos.map((t) => (
+          <li>
+            <Icone nom={techno(t).icone} taille={20} />
+            {techno(t).libelle}
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
-  <section class="conteneur appel" aria-labelledby="appel-titre">
-    <div>
-      <h2 id="appel-titre">Vous avez résolu une panne cette semaine ?</h2>
-      <p>
-        Écrivez la procédure pendant qu'elle est fraîche. Un fichier Markdown, une pull request, et la prochaine personne réveillée
-        à 3 h du matin gagnera une heure.
-      </p>
+  <div class="apercu" aria-hidden="true">
+    <div class="horizon-lueur"></div>
+    <div class="horizon"></div>
+  </div>
+  <div class="conteneur fenetre-zone">
+    <a class="fenetre" href={lien(`runbooks/${vedette.id}`)} aria-label={`Ouvrir le runbook « ${vedette.data.titre} »`}>
+      <div class="fenetre-barre" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <p>astreinte / runbooks / {vedette.id}</p>
+      </div>
+      <div class="fenetre-contenu" aria-hidden="true">
+        <ol class="fenetre-etapes">
+          <li class="fenetre-etapes-titre">Procédure 2/5</li>
+          {
+            etapes.map((e, i) => (
+              <li class:list={[{ faite: i === 0, courante: i === 1 }]}>
+                <span>{i === 0 ? '✓' : i + 1}</span>
+                {e}
+              </li>
+            ))
+          }
+        </ol>
+        <div class="fenetre-texte">
+          <p class="fenetre-meta">
+            <span class={`risque risque-${vedette.data.risque}`}>{RISQUES[vedette.data.risque].libelle}</span>
+            <span>{vedette.data.duree} min</span>
+            <span class="discret">par {vedette.data.auteur}</span>
+          </p>
+          <p class="fenetre-titre">{vedette.data.titre}</p>
+          <p class="fenetre-etape">2. Trouver ce qui prend la place, sans traverser d’autres systèmes de fichiers.</p>
+          <div class="fenetre-code">
+            <p><span class="invite">$</span> sudo du -xh /var --max-depth=2 | sort -rh | head <span class="copier-faux">Copier</span></p>
+            <p class="sortie">41G /var/lib/postgresql/16/main/pg_wal</p>
+          </div>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <div class="conteneur bloc">
+    <Catalogue elements={elements} titre="Tout le carnet" />
+  </div>
+
+  <section class="conteneur bloc relecture" aria-labelledby="relecture-titre">
+    <div class="relecture-tete">
+      <p class="badge">Avant publication</p>
+      <h2 id="relecture-titre" class="titre-section">Chaque procédure est relue deux fois avant d’arriver chez vous.</h2>
+      <p class="chapo">Une commande copiée à 3 h du matin doit être juste. Personne ne publie seul.</p>
     </div>
-    <a class="bouton" href={lien('contribuer')}>Contribuer un runbook</a>
+    <ol class="cartes">
+      <li class="carte verre">
+        <span class="numero">1</span>
+        <h3>Vous ouvrez une pull request</h3>
+        <p>Un fichier Markdown créé à partir du modèle : symptôme, diagnostic, remédiation, retour arrière, prévention.</p>
+      </li>
+      <li class="carte verre">
+        <span class="numero">2</span>
+        <h3>La CI répond en moins d’une minute</h3>
+        <p>Secrets, IP publiques, commandes destructrices sans avertissement, consignes cachées pour une IA, doublons.</p>
+      </li>
+      <li class="carte verre">
+        <span class="numero">3</span>
+        <h3>Un membre de l’équipe relit</h3>
+        <p>Il vérifie les commandes et le ton, puis valide avec <code>/approve</code>. Le site se met à jour tout seul.</p>
+      </li>
+    </ol>
+    <div class="relecture-actions">
+      <a class="bouton bouton-principal" href={lien('contribuer')}>Proposer un runbook</a>
+      <a class="bouton" href={`${DEPOT}/blob/main/CONTRIBUTING.md`}>Lire le guide</a>
+    </div>
   </section>
 </Base>
 
 <style>
-  .accueil {
-    padding-top: clamp(2.5rem, 6vw, 5rem);
+  .ouverture {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
+    align-items: center;
+    gap: 1.6rem;
+    padding-top: clamp(3rem, 8vw, 5.5rem);
+    text-align: center;
   }
-  .chiffres {
-    order: -1;
-    margin: 0 0 1rem;
-    color: var(--encre-2);
-    font-size: var(--t-s);
+  .ouverture h1 span {
+    display: block;
   }
-  .appel {
+  .ouverture .chapo {
+    max-width: 42rem;
+    margin-bottom: 0.6rem;
+  }
+  .technos {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1.5rem 3rem;
-    margin-top: 4rem;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem 2.25rem;
+    margin: 2.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--texte-2);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
-  .appel > div {
+  .technos li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .technos :global(svg) {
+    color: #7d88a6;
+  }
+  .technos-titre {
+    color: var(--texte-3);
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  /* Horizon */
+  .apercu {
+    position: relative;
+    height: 220px;
+    margin-top: 3rem;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .horizon-lueur {
+    position: absolute;
+    left: 50%;
+    top: 40px;
+    width: min(1300px, 140vw);
+    height: 420px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: rgb(45 85 255 / 0.55);
+    filter: blur(120px);
+  }
+  .horizon {
+    position: absolute;
+    left: 50%;
+    top: 110px;
+    width: max(2200px, 180vw);
+    height: 1400px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: var(--fond);
+    box-shadow:
+      0 -1.5px 0 rgb(200 215 255 / 0.9),
+      0 -12px 60px rgb(61 107 255 / 0.9),
+      0 -40px 140px rgb(45 85 255 / 0.5);
+  }
+
+  /* Fenêtre d’aperçu */
+  .fenetre-zone {
+    position: relative;
+    z-index: 1;
+    margin-top: -100px;
+    max-width: 1120px;
+  }
+  .fenetre {
+    display: block;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 16px;
+    background: var(--fond-2);
+    box-shadow: 0 40px 80px rgb(0 0 0 / 0.6);
+    text-decoration: none;
+    transition: border-color 0.2s, transform 0.3s;
+  }
+  .fenetre:hover {
+    border-color: rgb(175 196 255 / 0.35);
+  }
+  .fenetre-barre {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.03);
+  }
+  .fenetre-barre span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.14);
+  }
+  .fenetre-barre p {
+    margin: 0 auto;
+    padding: 0.2rem 0.9rem;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.05);
+    color: var(--texte-3);
+    font-family: var(--police-code);
+    font-size: 0.8rem;
+  }
+  .fenetre-contenu {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 2.5rem;
+    padding: 2rem 2rem 2.5rem;
+  }
+  .fenetre-etapes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.92rem;
+  }
+  .fenetre-etapes-titre {
+    margin-bottom: 0.75rem;
+    color: var(--texte-3);
+    font-family: var(--police-code);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fenetre-etapes li:not(.fenetre-etapes-titre) {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--r-s);
+    color: var(--texte-3);
+  }
+  .fenetre-etapes li span {
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.06);
+    font-family: var(--police-code);
+    font-size: 0.68rem;
+  }
+  .fenetre-etapes .faite {
+    color: var(--texte);
+  }
+  .fenetre-etapes .faite span {
+    background: rgb(74 222 155 / 0.18);
+    color: var(--faible);
+  }
+  .fenetre-etapes .courante {
+    background: rgb(61 107 255 / 0.14);
+    color: var(--texte);
+    font-weight: 600;
+  }
+  .fenetre-etapes .courante span {
+    background: var(--bleu);
+    color: #fff;
+  }
+  .fenetre-texte {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    min-width: 0;
+  }
+  .fenetre-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--texte-2);
+    font-size: 0.85rem;
+  }
+  .discret {
+    color: var(--texte-3);
+  }
+  .fenetre-titre {
+    font-size: clamp(1.4rem, 1rem + 1.4vw, 2.1rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+  }
+  .fenetre-etape {
+    color: var(--texte-2);
+    font-size: 1.05rem;
+  }
+  .fenetre-code {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: var(--r-m);
+    background: rgb(4 6 13 / 0.9);
+    font-family: var(--police-code);
+    font-size: 0.82rem;
+    overflow: hidden;
+  }
+  .fenetre-code p {
+    display: flex;
+    gap: 0.6rem;
+    white-space: nowrap;
+  }
+  .invite {
+    color: var(--bleu-pale);
+  }
+  .copier-faux {
+    margin-left: auto;
+    color: var(--bleu-pale);
+    font-family: var(--police);
+    font-weight: 600;
+  }
+  .sortie {
+    color: var(--texte-3);
+  }
+
+  .bloc {
+    position: relative;
+    margin-top: 7rem;
+  }
+
+  /* Relecture */
+  .relecture-tete {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
     max-width: 44rem;
+    margin: 0 auto 3rem;
+    text-align: center;
   }
-  .appel h2 {
-    font-size: var(--t-xl);
+  .cartes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .appel p {
-    margin: 0.5rem 0 0;
-    color: var(--encre-2);
+  .carte {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    padding: 1.75rem;
+    border-radius: var(--r-l);
+  }
+  .numero {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: 0.75rem;
+    border-radius: 50%;
+    background: var(--bleu);
+    box-shadow: 0 0 24px rgb(61 107 255 / 0.6);
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .carte h3 {
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+  }
+  .carte p {
+    color: var(--texte-2);
+    font-size: 0.95rem;
+  }
+  .carte code {
+    color: var(--bleu-pale);
+    font-size: 0.88em;
+  }
+  .relecture-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+  }
+
+  @media (max-width: 56rem) {
+    .cartes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .fenetre-contenu {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 1.25rem;
+    }
+    .fenetre-etapes {
+      display: none;
+    }
+  }
+  @media (max-width: 40rem) {
+    .technos {
+      gap: 0.75rem 1.25rem;
+      font-size: 1rem;
+    }
+    .apercu {
+      height: 160px;
+    }
+    .fenetre-zone {
+      margin-top: -70px;
+    }
   }
 </style>

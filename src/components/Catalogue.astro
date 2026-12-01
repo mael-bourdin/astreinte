@@ -1,0 +1,198 @@
+---
+// Liste filtrable. Le formulaire `form[data-recherche]` de la page la pilote.
+// Une alerte collée est longue : on classe par nombre de mots en commun au lieu d’exiger tous les mots.
+import Ligne from './Ligne.astro';
+import Icone from './Icone.astro';
+import { techno } from '../lib/icones';
+import { lien } from '../lib/site';
+import type { Element } from '../lib/contenus';
+
+interface Props {
+  elements: Element[];
+  titre: string;
+  id?: string;
+}
+const { elements, titre, id = 'catalogue' } = Astro.props;
+const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
+---
+
+<section class="catalogue" id={id} data-catalogue aria-labelledby={`${id}-titre`}>
+  <div class="tete">
+    <div>
+      <h2 id={`${id}-titre`} class="titre-section">{titre}</h2>
+      <p class="compte" aria-live="polite" data-compte>{elements.length} résultats</p>
+    </div>
+    <div class="filtres" role="group" aria-label="Filtrer par technologie">
+      <button type="button" class="puce" data-techno="" aria-pressed="true">Toutes</button>
+      {
+        technos.map((t) => (
+          <button type="button" class="puce" data-techno={t} aria-pressed="false">
+            <Icone nom={techno(t).icone} taille={14} />
+            {techno(t).libelle}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <ul class="liste">
+    {elements.map((e) => <Ligne element={e} />)}
+  </ul>
+
+  <div class="vide verre" data-vide hidden>
+    <p class="vide-titre">Personne n’a encore écrit ce runbook.</p>
+    <p>Si vous venez de résoudre cette panne, votre procédure évitera une mauvaise nuit à la prochaine personne d’astreinte.</p>
+    <div class="vide-actions">
+      <a class="bouton bouton-principal" href={lien('contribuer')}>Écrire ce runbook</a>
+      <button type="button" class="bouton" data-effacer>Effacer la recherche</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const VIDES = new Set('les des une est sur pour avec dans par pas que qui the and for when not used with from'.split(' '));
+  const motsDe = (s: string) => [...new Set(normaliser(s).split(/[^a-z0-9_.-]+/).filter((m) => m.length > 2 && !VIDES.has(m)))];
+
+  for (const racine of document.querySelectorAll<HTMLElement>('[data-catalogue]')) {
+    const form = document.querySelector<HTMLFormElement>('form[data-recherche]');
+    const zone = form?.querySelector<HTMLTextAreaElement>('textarea');
+    const selTechno = form?.querySelector<HTMLSelectElement>('select[name=techno]');
+    const selType = form?.querySelector<HTMLSelectElement>('select[name=type]');
+    const liste = racine.querySelector<HTMLUListElement>('.liste')!;
+    const lignes = [...liste.querySelectorAll<HTMLLIElement>('.ligne')];
+    const puces = [...racine.querySelectorAll<HTMLButtonElement>('.puce')];
+    const compte = racine.querySelector<HTMLElement>('[data-compte]')!;
+    const vide = racine.querySelector<HTMLElement>('[data-vide]')!;
+
+    const params = new URLSearchParams(location.search);
+    if (zone) zone.value = params.get('q') ?? '';
+    let techno = params.get('techno') ?? '';
+    if (selType) selType.value = params.get('type') ?? '';
+
+    function appliquer(majUrl = true) {
+      const mots = motsDe(zone?.value ?? '');
+      const type = selType?.value ?? '';
+      if (!puces.some((p) => p.dataset.techno === techno)) techno = '';
+      puces.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.techno === techno)));
+      if (selTechno) selTechno.value = techno;
+
+      const scores = lignes.map((l) => {
+        const texte = l.dataset.recherche!;
+        const ok = (!techno || l.dataset.technos!.split(' ').includes(techno)) && (!type || l.dataset.type === type);
+        const score = mots.length ? mots.filter((m) => texte.includes(m)).length : 1;
+        return { l, ok: ok && score > 0, score };
+      });
+      scores.sort((a, b) => b.score - a.score);
+      for (const { l, ok } of scores) {
+        l.hidden = !ok;
+        liste.append(l);
+      }
+      const n = scores.filter((s) => s.ok).length;
+      compte.textContent = `${n} résultat${n > 1 ? 's' : ''}`;
+      vide.hidden = n > 0;
+
+      if (!majUrl) return;
+      const url = new URL(location.href);
+      const q = zone?.value.trim() ?? '';
+      q ? url.searchParams.set('q', q) : url.searchParams.delete('q');
+      techno ? url.searchParams.set('techno', techno) : url.searchParams.delete('techno');
+      type ? url.searchParams.set('type', type) : url.searchParams.delete('type');
+      history.replaceState(null, '', url);
+    }
+
+    puces.forEach((p) => p.addEventListener('click', () => { techno = p.dataset.techno ?? ''; appliquer(); }));
+    zone?.addEventListener('input', () => appliquer());
+    selTechno?.addEventListener('change', () => { techno = selTechno.value; appliquer(); });
+    selType?.addEventListener('change', () => appliquer());
+    form?.addEventListener('submit', (ev) => {
+      if (form.getAttribute('action')) return;
+      ev.preventDefault();
+      appliquer();
+      racine.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    racine.querySelector('[data-effacer]')?.addEventListener('click', () => {
+      if (zone) zone.value = '';
+      techno = '';
+      if (selType) selType.value = '';
+      appliquer();
+      zone?.focus();
+    });
+    document.addEventListener('keydown', (ev) => {
+      const cible = ev.target as HTMLElement;
+      if (ev.key === '/' && zone && !/^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName)) {
+        ev.preventDefault();
+        zone.focus();
+      }
+    });
+    appliquer(false);
+  }
+</script>
+
+<style>
+  .catalogue {
+    scroll-margin-top: 2rem;
+  }
+  .tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .compte {
+    margin-top: 0.35rem;
+    color: var(--texte-3);
+    font-size: 0.9rem;
+  }
+  .filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .liste {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .vide {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 3rem 1.5rem;
+    border-radius: var(--r-l);
+    text-align: center;
+  }
+  .vide[hidden] {
+    display: none;
+  }
+  .vide-titre {
+    color: var(--texte);
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .vide p:not(.vide-titre) {
+    max-width: 34rem;
+    color: var(--texte-2);
+  }
+  .vide-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  @media (max-width: 44rem) {
+    .filtres {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin-inline: calc(-1 * var(--gouttiere));
+      padding-inline: var(--gouttiere);
+      scrollbar-width: none;
+    }
+  }
+</style>
