@@ -169,7 +169,7 @@ export function verifierCommandesDangereuses(corps, decalage = 0, donnees = null
       if (debutBloc === -1) {
         debutBloc = i;
         const avant = lignes.slice(Math.max(0, i - 6), i).join('\n');
-        blocAverti = /^>\s*\[!(?:WARNING|CAUTION)\]/im.test(avant);
+        blocAverti = /^\s*>\s*\[!(?:WARNING|CAUTION)\]/im.test(avant);
       } else debutBloc = -1;
       return;
     }
