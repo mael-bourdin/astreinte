@@ -1,0 +1,39 @@
+name: Commandes GitOps
+
+# /retest, /approve, /changes, /label, /unlabel, /risk, /spam, /convertir
+# Le workflow s'exécute toujours avec le code de main ; le commentaire n'est
+# jamais interpolé dans une commande shell (lu dans context.payload par le script).
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: gitops-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  commande:
+    if: startsWith(github.event.comment.body, '/') && github.event.comment.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prod --ignore-scripts
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { default: gitops } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/gitops.mjs`);
+            await gitops({ github, context, core });
