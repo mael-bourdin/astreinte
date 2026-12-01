@@ -185,6 +185,6 @@ tests/             tests unitaires (node:test)
 - Maëlle R.
 - Théo D.
 
-Code sous licence [MIT](LICENSE), contenus sous licence [CC BY-SA 4.0](contributions/LICENSE.md).
+Code sous licence [MIT](LICENSE), contenus sous licence [CC BY-SA 4.0](LICENSE-CONTENUS.md).
 
 Projet réalisé dans le cadre du module TRDE512 – Intégration continue (EPSI, 2026-2027).
