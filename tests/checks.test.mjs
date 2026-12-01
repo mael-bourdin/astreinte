@@ -119,6 +119,10 @@ describe('commandes destructrices', () => {
     test(`bloque sans avertissement : ${cmd}`, () => assert.deepEqual(regles(verifierCommandesDangereuses(bloc(cmd))), ['commandes']));
     test(`accepte avec avertissement : ${cmd}`, () => assert.deepEqual(verifierCommandesDangereuses(averti(cmd)), []));
   }
+  test('accepte un avertissement indenté dans une liste', () => {
+    const corps = '1. Reconstruire le réplica.\n\n   > [!WARNING]\n   > Efface les données.\n\n   ```bash\n   rm -rf /var/lib/postgresql/16/main\n   ```';
+    assert.deepEqual(verifierCommandesDangereuses(corps), []);
+  });
   test('ignore les commandes hors bloc de code et les commentaires', () => {
     assert.deepEqual(verifierCommandesDangereuses('Ne lancez jamais rm -rf / en production.'), []);
     assert.deepEqual(verifierCommandesDangereuses(bloc('# rm -rf /tmp/x')), []);
