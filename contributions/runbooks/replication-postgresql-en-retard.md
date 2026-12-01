@@ -3,7 +3,7 @@ titre: "Réplica PostgreSQL en retard sur le primaire"
 symptome: "Alerte : retard de réplication supérieur à 5 minutes sur un réplica PostgreSQL"
 resume: "Mesurer le retard, trouver ce qui bloque le rejeu des WAL et rattraper sans reconstruire le réplica."
 technos: [postgresql]
-risque: moyen
+risque: eleve
 duree: 25
 auteur: "Mael B."
 github: "mael-bourdin"
@@ -35,7 +35,11 @@ Les lectures sur le réplica renvoient des données anciennes ; la supervision s
    ```sql
    SELECT pg_terminate_backend(<pid>);
    ```
-2. Si le réplica a pris trop de retard et que les WAL nécessaires ont disparu du primaire, le reconstruire :
+2. Si le réplica a pris trop de retard et que les WAL nécessaires ont disparu du primaire, le reconstruire.
+
+   > [!WARNING]
+   > Ces commandes effacent les données du **réplica**. Vérifiez trois fois que vous êtes sur le réplica (`SELECT pg_is_in_recovery();` doit renvoyer `t`) et jamais sur le primaire.
+
    ```bash
    sudo systemctl stop postgresql
    sudo rm -rf /var/lib/postgresql/16/main
