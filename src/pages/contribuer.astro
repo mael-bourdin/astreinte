@@ -1,109 +1,129 @@
 ---
 import Base from '../layouts/Base.astro';
+import Lumiere from '../components/Lumiere.astro';
+import Icone from '../components/Icone.astro';
 import { DEPOT, lien } from '../lib/site';
+import type { NomIcone } from '../lib/icones';
 
-const etapes = [
-  { titre: 'Forkez le dépôt', texte: 'Puis créez une branche dédiée.', code: 'git switch -c runbook/disque-var-plein' },
-  { titre: 'Copiez le modèle', texte: 'Le nom du fichier décrit le problème, en kebab-case sans accent.', code: 'cp contributions/runbooks/_modele.md \\\n   contributions/runbooks/disque-var-plein.md' },
-  { titre: 'Rédigez', texte: 'Remplissez l’en-tête et les cinq sections : symptôme, diagnostic, remédiation, retour arrière, prévention.' },
-  { titre: 'Vérifiez en local', texte: 'Les mêmes contrôles que la CI, en quelques secondes.', code: 'pnpm install\npnpm validate' },
-  { titre: 'Ouvrez la pull request', texte: 'La CI publie un rapport en commentaire, puis un mainteneur relit. Une fois fusionnée, votre page est en ligne en quelques minutes.' },
+const voies: { pour: string; titre: string; texte: string; action: string; href: string; icone: NomIcone; principal?: boolean }[] = [
+  { pour: 'Vous connaissez Git', titre: 'Ouvrez une pull request', texte: 'Recopiez le modèle, remplissez-le, poussez. C’est le chemin le plus court.', action: 'Voir les étapes', href: '#etapes', icone: 'terminal', principal: true },
+  { pour: 'Git vous ennuie', titre: 'Remplissez le formulaire', texte: 'Un formulaire GitHub reprend les mêmes questions ; un mainteneur le convertit en pull request à votre nom.', action: 'Ouvrir le formulaire', href: `${DEPOT}/issues/new?template=proposer-runbook.yml`, icone: 'livre' },
+  { pour: 'Une commande a changé', titre: 'Corrigez la page', texte: 'Chaque fiche a un bouton « Modifier cette page » : GitHub prépare la correction pour vous.', action: 'Parcourir les runbooks', href: lien('runbooks'), icone: 'crayon' },
 ];
-
+const etapes = [
+  { texte: 'Forkez le dépôt et créez une branche.', code: 'git switch -c runbook/disque-var-plein' },
+  { texte: 'Copiez le modèle ; le nom du fichier décrit la panne, en kebab-case sans accent.', code: 'cp contributions/runbooks/_modele.md contributions/runbooks/disque-var-plein.md' },
+  { texte: 'Écrivez le symptôme, le diagnostic, la remédiation, le retour arrière et la prévention. Notez ce que chaque commande doit afficher.' },
+  { texte: 'Relancez en local les mêmes contrôles que la CI.', code: 'pnpm install && pnpm validate' },
+  { texte: 'Ouvrez la pull request. La CI répond en commentaire, puis un membre de l’équipe relit et valide.' },
+];
+const controles: { titre: string; texte: string; icone: NomIcone }[] = [
+  { titre: 'La forme', texte: 'Champs de l’en-tête, valeurs autorisées, cinq sections dans l’ordre.', icone: 'livre' },
+  { titre: 'Les secrets', texte: 'Tokens, clés privées, mots de passe, IP publiques oubliés dans un exemple.', icone: 'cle' },
+  { titre: 'Les commandes qui détruisent', texte: 'Annoncées par un avertissement et suivies d’un retour arrière.', icone: 'flamme' },
+  { titre: 'Ce qui est caché', texte: 'Commentaires et caractères invisibles, consignes adressées à une IA.', icone: 'bouclier' },
+  { titre: 'Les doublons', texte: 'Si une page proche existe, mieux vaut la compléter.', icone: 'copier' },
+  { titre: 'Le périmètre', texte: 'Une contribution ne modifie que le dossier contributions/.', icone: 'serveur' },
+];
 const commandes = [
   ['/retest', 'Tout le monde', 'Relance les vérifications.'],
   ['/approve', 'Mainteneurs', 'Valide la contribution pour fusion.'],
-  ['/changes <message>', 'Mainteneurs', 'Demande des modifications au contributeur.'],
-  ['/risk high', 'Mainteneurs', 'Exige une seconde relecture (commandes à fort impact).'],
+  ['/changes <message>', 'Mainteneurs', 'Demande des modifications.'],
+  ['/risk high', 'Mainteneurs', 'Exige une seconde relecture.'],
   ['/label <nom>', 'Mainteneurs', 'Ajoute un label autorisé.'],
   ['/spam', 'Mainteneurs', 'Ferme la pull request.'],
   ['/convertir', 'Mainteneurs', 'Transforme une proposition d’issue en pull request.'],
 ];
-
-const controles = [
-  ['En-tête et sections', 'Champs obligatoires, valeurs autorisées, sections dans l’ordre.'],
-  ['Secrets', 'Tokens, clés, mots de passe, IP publiques.'],
-  ['Commandes destructrices', 'Toujours précédées d’un avertissement et d’un retour arrière.'],
-  ['Contenu caché', 'Pas de commentaire HTML, de caractère invisible ni de consigne adressée à une IA.'],
-  ['Doublons', 'Un runbook proche existe peut-être déjà : mieux vaut le compléter.'],
-];
 ---
 
 <Base titre="Contribuer" description="Publiez un runbook ou un postmortem sur Astreinte : par pull request, par formulaire ou en corrigeant une page existante.">
-  <div class="conteneur page">
-    <header class="tete">
-      <h1>Contribuer</h1>
-      <p>
-        Tout le contenu d'Astreinte vit dans un dépôt Git. Chaque contribution est relue avant publication, d'abord par la CI puis
-        par un membre de l'équipe.
-      </p>
-    </header>
+  <Lumiere hauteur="760px" />
+  <section class="conteneur ouverture">
+    <p class="badge">Relu avant publication</p>
+    <h1 class="titre-affiche">
+      <span>Écrivez la page</span>
+      <span class="degrade">que vous auriez voulu trouver.</span>
+    </h1>
+    <p class="chapo">
+      Une panne résolue cette semaine, un incident qui vous a appris quelque chose : notez-le pendant que c’est frais. On relit avec vous
+      avant de publier.
+    </p>
+  </section>
 
-    <section aria-labelledby="choix" class="bloc">
-      <h2 id="choix">Choisissez votre façon de contribuer</h2>
-      <ul class="voies">
-        <li>
-          <h3>Pull request</h3>
-          <p>Vous connaissez Git : vous écrivez le fichier Markdown et ouvrez la PR vous-même. C'est le plus rapide.</p>
-          <a href="#etapes">Voir les étapes</a>
-        </li>
-        <li>
-          <h3>Formulaire</h3>
-          <p>Vous remplissez un formulaire sur GitHub ; un mainteneur le convertit en pull request à votre nom.</p>
-          <a href={`${DEPOT}/issues/new?template=proposer-runbook.yml`}>Ouvrir le formulaire</a>
-        </li>
-        <li>
-          <h3>Correction</h3>
-          <p>Une commande est fausse ou périmée ? Chaque page a un lien « Modifier cette page » en bas.</p>
-          <a href={lien('runbooks')}>Parcourir les runbooks</a>
-        </li>
-      </ul>
-    </section>
+  <div class="conteneur">
+    <ul class="voies">
+      {
+        voies.map((v) => (
+          <li class:list={['voie verre', { principale: v.principal }]}>
+            <span class="tuile">
+              <Icone nom={v.icone} taille={20} />
+            </span>
+            <p class="pour">{v.pour}</p>
+            <h2>{v.titre}</h2>
+            <p class="texte">{v.texte}</p>
+            <a class:list={['bouton', { 'bouton-principal': v.principal }]} href={v.href}>
+              {v.action}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
 
-    <section aria-labelledby="etapes" class="bloc">
-      <h2 id="etapes">Publier par pull request</h2>
+    <section class="bloc deux-colonnes" aria-labelledby="etapes">
+      <div class="intro">
+        <h2 id="etapes" class="titre-section">Par pull request, en cinq gestes</h2>
+        <p class="chapo">Dix minutes si la procédure est déjà dans vos notes.</p>
+      </div>
       <ol class="etapes">
         {
-          etapes.map((e) => (
+          etapes.map((e, i) => (
             <li>
-              <h3>{e.titre}</h3>
-              <p>{e.texte}</p>
-              {e.code && (
-                <pre>
-                  <code>{e.code}</code>
-                </pre>
-              )}
+              <span class="numero">{i + 1}</span>
+              <div>
+                <p>{e.texte}</p>
+                {e.code && (
+                  <pre>
+                    <code>
+                      <span class="invite">$ </span>
+                      {e.code}
+                    </code>
+                  </pre>
+                )}
+              </div>
             </li>
           ))
         }
       </ol>
-      <p class="suite">
-        Le guide complet, avec la convention de commits et les règles de contenu, est dans
-        <a href={`${DEPOT}/blob/main/CONTRIBUTING.md`}>CONTRIBUTING.md</a>.
-      </p>
     </section>
 
-    <section aria-labelledby="controles" class="bloc">
-      <h2 id="controles">Ce que la CI vérifie</h2>
-      <p class="sous">Le rapport apparaît en commentaire de votre pull request, avec un score sur 100 et le numéro de ligne de chaque problème.</p>
-      <dl class="controles">
+    <section class="bloc" aria-labelledby="controles">
+      <div class="intro centre">
+        <h2 id="controles" class="titre-section">Ce que la CI relit avant nous</h2>
+        <p class="chapo">Le rapport arrive en commentaire de votre pull request, avec la ligne de chaque problème.</p>
+      </div>
+      <ul class="controles">
         {
-          controles.map(([t, d]) => (
-            <div>
-              <dt>{t}</dt>
-              <dd>{d}</dd>
-            </div>
+          controles.map((c) => (
+            <li class="verre">
+              <Icone nom={c.icone} taille={20} />
+              <h3>{c.titre}</h3>
+              <p>{c.texte}</p>
+            </li>
           ))
         }
-      </dl>
+      </ul>
     </section>
 
-    <section aria-labelledby="gitops" class="bloc">
-      <h2 id="gitops">Commandes de modération</h2>
-      <p class="sous">À taper en commentaire de la pull request. Les commandes réservées aux mainteneurs sont ignorées pour les autres.</p>
-      <div class="table">
+    <section class="bloc" aria-labelledby="gitops">
+      <div class="intro centre">
+        <h2 id="gitops" class="titre-section">Modérer en commentaire</h2>
+        <p class="chapo">Les commandes réservées aux mainteneurs sont ignorées pour les autres, avec un message d’explication.</p>
+      </div>
+      <div class="table verre">
         <table>
-          <thead><tr><th scope="col">Commande</th><th scope="col">Qui</th><th scope="col">Effet</th></tr></thead>
+          <thead>
+            <tr><th scope="col">Commande</th><th scope="col">Qui</th><th scope="col">Effet</th></tr>
+          </thead>
           <tbody>
             {
               commandes.map(([c, q, e]) => (
@@ -122,146 +142,193 @@ const controles = [
 </Base>
 
 <style>
-  .page {
-    padding-top: 2.5rem;
+  .ouverture {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding-top: clamp(3rem, 7vw, 4.5rem);
+    padding-bottom: 4rem;
+    text-align: center;
   }
-  .tete h1 {
-    font-size: var(--t-2xl);
-    font-weight: 750;
-    letter-spacing: -0.03em;
+  .ouverture h1 span {
+    display: block;
   }
-  .tete p {
-    max-width: var(--mesure);
-    margin: 0.75rem 0 0;
-    color: var(--encre-2);
-    font-size: var(--t-l);
-    line-height: 1.45;
-  }
-  .bloc {
-    margin-top: 4rem;
-  }
-  .bloc > h2 {
-    font-size: var(--t-xl);
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--encre);
-  }
-  .sous {
-    color: var(--encre-2);
-    max-width: var(--mesure);
+  .ouverture .chapo {
+    max-width: 40rem;
   }
   .voies {
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    list-style: none;
-    padding: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
     margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .voies li {
-    padding: 1.5rem 1.5rem 1.5rem 0;
-    border-bottom: 1px solid var(--trait);
+  .voie {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.75rem;
+    border-radius: var(--r-l);
   }
-  .voies li + li {
-    padding-left: 1.5rem;
-    border-left: 1px solid var(--trait);
+  .principale {
+    border-color: rgb(175 196 255 / 0.3);
+    background: rgb(61 107 255 / 0.1);
+    box-shadow: 0 24px 60px -20px rgb(46 84 255 / 0.5);
   }
-  .voies h3 {
-    font-size: var(--t-l);
+  .tuile {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--filet);
+    border-radius: var(--r-m);
+    background: rgb(255 255 255 / 0.05);
+    color: var(--bleu-pale);
   }
-  .voies p {
-    color: var(--encre-2);
-    margin: 0.5rem 0 1rem;
+  .pour {
+    margin-top: 1.25rem;
+    color: var(--texte-3);
+    font-size: 0.85rem;
   }
-  .voies a {
-    font-weight: 600;
+  .voie h2 {
+    margin-top: 0.25rem;
+    font-size: 1.3rem;
+  }
+  .texte {
+    margin: 0.5rem 0 1.5rem;
+    color: var(--texte-2);
+  }
+  .voie .bouton {
+    margin-top: auto;
+  }
+  .bloc {
+    margin-top: 7rem;
+  }
+  .deux-colonnes {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 4rem;
+    align-items: start;
+  }
+  .intro {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .centre {
+    justify-items: center;
+    max-width: 42rem;
+    margin: 0 auto 2.5rem;
+    text-align: center;
   }
   .etapes {
-    list-style: none;
-    counter-reset: etape;
-    padding: 0;
+    display: grid;
+    gap: 1.5rem;
     margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .etapes li {
-    counter-increment: etape;
     display: grid;
-    grid-template-columns: 3rem minmax(0, 1fr);
-    column-gap: 1rem;
-    padding: 1.5rem 0;
-    border-bottom: 1px solid var(--trait);
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 1rem;
   }
-  .etapes li::before {
-    content: counter(etape);
-    grid-row: span 3;
-    font-size: var(--t-xl);
-    font-weight: 750;
-    color: var(--bipeur);
-    line-height: 1.1;
-  }
-  .etapes h3 {
-    font-size: var(--t-l);
+  .numero {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--bleu);
+    box-shadow: 0 0 20px rgb(61 107 255 / 0.55);
+    font-weight: 700;
+    font-size: 0.85rem;
   }
   .etapes p {
-    margin: 0.35rem 0 0;
-    color: var(--encre-2);
-    max-width: var(--mesure);
+    padding-top: 0.2rem;
+    color: var(--texte-2);
   }
   .etapes pre {
     margin: 0.75rem 0 0;
-    padding: 0.75rem 1rem;
-    background: var(--code-fond);
-    border: 1px solid var(--trait);
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--filet);
     border-radius: var(--r-m);
+    background: rgb(4 6 13 / 0.9);
+    font-size: 0.82rem;
     overflow-x: auto;
-    max-width: var(--mesure);
   }
-  .suite {
-    margin-top: 1.5rem;
+  .invite {
+    color: var(--bleu-pale);
   }
   .controles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-    gap: 0 2rem;
-    margin: 1.5rem 0 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .controles div {
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--trait);
+  .controles li {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+    padding: 1.5rem;
+    border-radius: var(--r-l);
   }
-  .controles dt {
-    font-weight: 650;
+  .controles :global(svg) {
+    margin-bottom: 0.5rem;
+    color: var(--bleu-pale);
   }
-  .controles dd {
-    margin: 0.25rem 0 0;
-    color: var(--encre-2);
+  .controles h3 {
+    font-size: 1.05rem;
+  }
+  .controles p {
+    color: var(--texte-2);
+    font-size: 0.95rem;
   }
   .table {
     overflow-x: auto;
+    border-radius: var(--r-l);
   }
   table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 1rem;
   }
   th,
   td {
+    padding: 0.95rem 1.5rem;
+    border-bottom: 1px solid var(--filet);
     text-align: left;
-    padding: 0.65rem 1rem 0.65rem 0;
-    border-bottom: 1px solid var(--trait);
     vertical-align: top;
   }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
   th {
-    font-size: var(--t-s);
-    color: var(--encre-2);
+    color: var(--texte-3);
+    font-size: 0.82rem;
     font-weight: 600;
+  }
+  td {
+    color: var(--texte-2);
   }
   td code {
+    color: var(--bleu-pale);
+    font-size: 0.88rem;
     white-space: nowrap;
-    font-weight: 600;
   }
-  @media (max-width: 52rem) {
-    .voies li,
-    .voies li + li {
-      padding: 1.25rem 0;
-      border-left: 0;
+  @media (max-width: 60rem) {
+    .voies,
+    .controles {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .deux-colonnes {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2rem;
     }
   }
 </style>
