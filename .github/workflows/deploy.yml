@@ -1,0 +1,57 @@
+name: Déploiement
+
+# À chaque modification de main : génération du site puis publication du
+# résultat dans la branche gh-pages, servie par GitHub Pages.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploiement
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: https://mael-bourdin.github.io/astreinte/
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Valider toutes les contributions
+        run: pnpm validate
+      - name: Tests
+        run: pnpm test
+      - name: Générer le site
+        run: pnpm build
+      - name: Publier dans la branche gh-pages
+        working-directory: dist
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "deploy: site généré depuis ${SHA}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+      - name: Test de fumée
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://mael-bourdin.github.io/astreinte/ || true)
+            [ "$code" = "200" ] && echo "Site en ligne (HTTP 200)" && exit 0
+            sleep 15
+          done
+          echo "::warning::Le site ne répond pas encore en HTTP 200 (premier déploiement ou propagation en cours)."
