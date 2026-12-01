@@ -1,0 +1,14 @@
+name: Tâche d'équipe
+description: Tâche interne de l'équipe projet.
+labels: [gestion-projet]
+body:
+  - type: textarea
+    id: objectif
+    attributes:
+      label: Objectif
+    validations: { required: true }
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères de fin
+      placeholder: "- [ ] …"

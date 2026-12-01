@@ -1,0 +1,83 @@
+name: Proposer un runbook
+description: Proposez un runbook sans utiliser Git ; un mainteneur le convertira en pull request.
+title: "[Runbook] "
+labels: [type:runbook, contribution, needs-review]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Remplissez les champs ci-dessous. N'indiquez **aucun secret** (mot de passe, token, IP publique, nom de client).
+  - type: input
+    id: titre
+    attributes:
+      label: Titre
+      description: Formulé comme le problème rencontré.
+      placeholder: Disque /var plein sur un serveur PostgreSQL
+    validations: { required: true }
+  - type: input
+    id: symptome
+    attributes:
+      label: Symptôme
+      description: Tel qu'il apparaît dans l'alerte ou les logs.
+      placeholder: "Alerte : utilisation du disque /var supérieure à 90 %"
+    validations: { required: true }
+  - type: input
+    id: resume
+    attributes:
+      label: Résumé
+      description: Une à deux phrases, 160 caractères maximum.
+    validations: { required: true }
+  - type: input
+    id: technos
+    attributes:
+      label: Technologies
+      description: Séparées par des virgules.
+      placeholder: postgresql, linux
+    validations: { required: true }
+  - type: dropdown
+    id: risque
+    attributes:
+      label: Niveau de risque des commandes
+      options: [faible, moyen, eleve]
+    validations: { required: true }
+  - type: input
+    id: duree
+    attributes:
+      label: Durée estimée (minutes)
+      placeholder: "20"
+    validations: { required: true }
+  - type: input
+    id: auteur
+    attributes:
+      label: Prénom et initiale du nom
+      placeholder: Camille D.
+    validations: { required: true }
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Diagnostic
+      description: Étapes numérotées, avec les commandes en blocs de code.
+    validations: { required: true }
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Remédiation
+    validations: { required: true }
+  - type: textarea
+    id: retour_arriere
+    attributes:
+      label: Retour arrière
+    validations: { required: true }
+  - type: textarea
+    id: prevention
+    attributes:
+      label: Prévention
+  - type: checkboxes
+    id: engagements
+    attributes:
+      label: Engagements
+      options:
+        - label: Ce contenu ne contient aucun secret ni donnée interne.
+          required: true
+        - label: J'accepte sa publication sous licence CC BY-SA 4.0.
+          required: true

@@ -1,0 +1,22 @@
+name: Signaler un problème sur un contenu
+description: Commande erronée, procédure périmée, lien mort…
+title: "[Signalement] "
+labels: [needs-review]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page concernée
+      description: URL ou chemin du fichier.
+    validations: { required: true }
+  - type: dropdown
+    id: nature
+    attributes:
+      label: Nature du problème
+      options: [Commande erronée ou dangereuse, Procédure périmée, Lien mort, Secret ou donnée sensible, Autre]
+    validations: { required: true }
+  - type: textarea
+    id: details
+    attributes:
+      label: Détails
+    validations: { required: true }
