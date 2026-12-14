@@ -1,69 +1,126 @@
 ---
 import Base from './Base.astro';
+import Lumiere from '../components/Lumiere.astro';
+import Icone from '../components/Icone.astro';
 import { lien, lienEdition, lienSignalement, dateFr } from '../lib/site';
+import { techno } from '../lib/icones';
 
 interface Props {
+  type: 'runbook' | 'postmortem';
   titre: string;
   description: string;
-  retour: { href: string; libelle: string };
   sections: { id: string; texte: string }[];
   fichier: string;
   auteur: string;
   github: string;
   date: Date;
   miseAJour?: Date;
+  technos: string[];
+  infos: { libelle: string; valeur: string }[];
+  pastille: { classe: string; texte: string };
 }
-const { titre, description, retour, sections, fichier, auteur, github, date, miseAJour } = Astro.props;
+const { type, titre, description, sections, fichier, auteur, github, date, miseAJour, technos, infos, pastille } = Astro.props;
+const liste = type === 'runbook' ? { href: 'runbooks', libelle: 'Runbooks' } : { href: 'postmortems', libelle: 'Postmortems' };
+const url = new URL(Astro.url.pathname, Astro.site).toString();
 ---
 
 <Base titre={titre} description={description}>
+  <Lumiere hauteur="620px" />
   <article class="conteneur fiche">
-    <header class="fiche-entete">
-      <a class="retour" href={lien(retour.href)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-        {retour.libelle}
-      </a>
-      <div class="fiche-meta"><slot name="meta" /></div>
+    <header class="tete">
+      <nav class="fil" aria-label="Fil d’Ariane">
+        <a href={lien(liste.href)}>{liste.libelle}</a>
+        <Icone nom="chevron" taille={14} />
+        <span>{techno(technos[0]).libelle}</span>
+      </nav>
+      <p class="meta">
+        <span class={`risque ${pastille.classe}`}>{pastille.texte}</span>
+        <span>par {auteur}</span>
+      </p>
       <h1>{titre}</h1>
       <slot name="chapeau" />
     </header>
 
-    <div class="fiche-corps">
-      <nav class="sommaire" aria-labelledby="sommaire-titre">
-        <p id="sommaire-titre" class="sommaire-titre">Sur cette page</p>
-        <ol>
+    <div class="grille">
+      <div class="corps">
+        <div class="prose">
+          <slot />
+        </div>
+        <footer class="signature">
+          <p>
+            Écrit par <strong>{auteur}</strong> (<a href={`https://github.com/${github}`}>@{github}</a>), publié le
+            <time datetime={date.toISOString().slice(0, 10)}>{dateFr(date)}</time>{
+              miseAJour && (
+                <>
+                  , mis à jour le <time datetime={miseAJour.toISOString().slice(0, 10)}>{dateFr(miseAJour)}</time>
+                </>
+              )
+            }.
+          </p>
+          <p>
+            Une commande a changé ? <a href={lienEdition(fichier)}>Modifiez cette page</a> ou
+            <a href={lienSignalement(titre, url)}>signalez le problème</a>.
+          </p>
+        </footer>
+      </div>
+
+      <aside class="panneau verre" aria-label="Progression et informations">
+        <nav class="progression" aria-labelledby="progression-titre">
+          <div class="progression-tete">
+            <p id="progression-titre">{type === 'runbook' ? 'Procédure' : 'Le récit'}</p>
+            <p class="progression-compte" data-compte>1/{sections.length}</p>
+          </div>
+          <div class="rail" aria-hidden="true"><span data-rail></span></div>
+          <ol>
+            {
+              sections.map((s, i) => (
+                <li>
+                  <a href={`#${s.id}`}>
+                    <span class="repere">{i + 1}</span>
+                    {s.texte}
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </nav>
+
+        <dl class="infos">
           {
-            sections.map((s) => (
-              <li>
-                <a href={`#${s.id}`}>{s.texte}</a>
-              </li>
+            infos.map((i) => (
+              <div>
+                <dt>{i.libelle}</dt>
+                <dd>{i.valeur}</dd>
+              </div>
             ))
           }
-        </ol>
-      </nav>
+          <div>
+            <dt>Technologies</dt>
+            <dd class="technos">
+              {
+                technos.map((t) => (
+                  <span>
+                    <Icone nom={techno(t).icone} taille={15} />
+                    {techno(t).libelle}
+                  </span>
+                ))
+              }
+            </dd>
+          </div>
+        </dl>
 
-      <div class="prose">
-        <slot />
-      </div>
+        <div class="actions">
+          <button type="button" class="bouton bouton-principal" data-copier-lien={url}>
+            <Icone nom="copier" taille={16} />
+            <span>Copier le lien</span>
+          </button>
+          <a class="bouton" href={lienEdition(fichier)}>
+            <Icone nom="crayon" taille={16} />
+            Modifier cette page
+          </a>
+        </div>
+      </aside>
     </div>
-
-    <footer class="fiche-pied">
-      <p class="credit">
-        Écrit par <strong>{auteur}</strong> (<a href={`https://github.com/${github}`}>@{github}</a>), publié le
-        <time datetime={date.toISOString().slice(0, 10)}>{dateFr(date)}</time>
-        {
-          miseAJour && (
-            <>
-              , mis à jour le <time datetime={miseAJour.toISOString().slice(0, 10)}>{dateFr(miseAJour)}</time>
-            </>
-          )
-        }.
-      </p>
-      <div class="actions">
-        <a class="bouton bouton-secondaire" href={lienEdition(fichier)}>Modifier cette page</a>
-        <a class="bouton bouton-secondaire" href={lienSignalement(titre, Astro.url.pathname)}>Signaler un problème</a>
-      </div>
-    </footer>
   </article>
 </Base>
 
@@ -96,139 +153,255 @@ const { titre, description, retour, sections, fichier, auteur, github, date, mis
     cadre.append(bouton);
   }
 
-  // Sommaire : met en évidence la section lue.
-  const liens = new Map([...document.querySelectorAll<HTMLAnchorElement>('.sommaire a')].map((a) => [a.hash.slice(1), a]));
-  const titres = [...document.querySelectorAll<HTMLElement>('.prose h2[id]')];
+  // Copier le lien de la page.
+  const copierLien = document.querySelector<HTMLButtonElement>('[data-copier-lien]');
+  copierLien?.addEventListener('click', async () => {
+    const libelle = copierLien.querySelector('span')!;
+    try {
+      await navigator.clipboard.writeText(copierLien.dataset.copierLien!);
+      libelle.textContent = 'Lien copié';
+    } catch {
+      libelle.textContent = 'Copie impossible';
+    }
+    setTimeout(() => (libelle.textContent = 'Copier le lien'), 2000);
+  });
+
+  // Progression : section en cours, compteur et rail.
+  const liens = [...document.querySelectorAll<HTMLAnchorElement>('.progression a')];
+  const titres = liens.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean) as HTMLElement[];
+  const compte = document.querySelector<HTMLElement>('[data-compte]');
+  const rail = document.querySelector<HTMLElement>('[data-rail]');
   let prevu = false;
-  function surligner() {
+  function suivre() {
     prevu = false;
-    const seuil = innerHeight * 0.3;
-    const courant = titres.filter((h) => h.getBoundingClientRect().top <= seuil).at(-1);
-    liens.forEach((a) => a.removeAttribute('aria-current'));
-    if (courant) liens.get(courant.id)?.setAttribute('aria-current', 'location');
+    let i = titres.findLastIndex((h) => h.getBoundingClientRect().top <= innerHeight * 0.3);
+    if (i < 0) i = 0;
+    liens.forEach((a, k) => {
+      a.toggleAttribute('data-faite', k < i);
+      if (k === i) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
+    if (compte) compte.textContent = `${i + 1}/${liens.length}`;
+    if (rail) rail.style.width = `${((i + 1) / liens.length) * 100}%`;
   }
   addEventListener(
     'scroll',
     () => {
-      if (!prevu) (prevu = true), requestAnimationFrame(surligner);
+      if (!prevu) {
+        prevu = true;
+        requestAnimationFrame(suivre);
+      }
     },
     { passive: true },
   );
-  surligner();
+  suivre();
 </script>
 
 <style>
-  .fiche-entete {
-    padding-top: 2rem;
-    max-width: 52rem;
+  .fiche {
+    position: relative;
+    z-index: 1;
+    padding-top: 2.5rem;
   }
-  .retour {
-    display: inline-flex;
+  .tete {
+    max-width: 50rem;
+  }
+  .fil {
+    display: flex;
     align-items: center;
-    gap: 0.25rem;
-    font-size: var(--t-s);
-    color: var(--encre-2);
+    gap: 0.4rem;
+    color: var(--texte-3);
+    font-size: 0.88rem;
+  }
+  .fil a {
+    color: var(--bleu-pale);
+    font-weight: 600;
     text-decoration: none;
-    padding: 0.25rem 0;
   }
-  .retour:hover {
-    color: var(--encre);
+  .fil a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
-  .fiche-meta {
+  .meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 0.75rem;
-    margin: 1.5rem 0 0.75rem;
-    font-size: var(--t-s);
-    color: var(--encre-2);
+    gap: 0.75rem;
+    margin-top: 2rem;
+    color: var(--texte-2);
+    font-size: 0.9rem;
   }
   h1 {
-    font-size: var(--t-2xl);
-    font-weight: 750;
-    letter-spacing: -0.03em;
+    margin-top: 1rem;
+    font-size: clamp(2.1rem, 1.2rem + 3vw, 3.4rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1.05;
   }
-  .fiche-corps {
+  .grille {
     display: grid;
-    grid-template-columns: 13rem minmax(0, 1fr);
-    gap: 3rem;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: 4rem;
+    align-items: start;
     margin-top: 3rem;
   }
-  .sommaire {
-    position: sticky;
-    top: 1.5rem;
-    align-self: start;
-    font-size: var(--t-s);
-  }
-  .sommaire-titre {
-    margin: 0 0 0.5rem;
-    font-weight: 650;
-  }
-  .sommaire ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-left: 1px solid var(--trait);
-    counter-reset: etape;
-  }
-  .sommaire li {
-    counter-increment: etape;
-  }
-  .sommaire a {
-    display: flex;
-    gap: 0.6rem;
-    padding: 0.35rem 0 0.35rem 0.9rem;
-    margin-left: -1px;
-    border-left: 2px solid transparent;
-    color: var(--encre-2);
-    text-decoration: none;
-  }
-  .sommaire a::before {
-    content: counter(etape);
-    font-variant-numeric: tabular-nums;
-    color: var(--trait-fort);
-    font-weight: 600;
-  }
-  .sommaire a:hover {
-    color: var(--encre);
-  }
-  .sommaire a[aria-current] {
-    color: var(--encre);
-    border-left-color: var(--bipeur);
-    font-weight: 600;
-  }
-  .fiche-pied {
+  .signature {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 46rem;
     margin-top: 4rem;
     padding-top: 1.5rem;
-    border-top: 1px solid var(--encre);
+    border-top: 1px solid var(--filet);
+    color: var(--texte-2);
+    font-size: 0.92rem;
+  }
+  .signature a {
+    color: var(--bleu-pale);
+  }
+  .signature strong {
+    color: var(--texte);
+  }
+
+  .panneau {
+    position: sticky;
+    top: 1.5rem;
+    display: grid;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    border-radius: var(--r-l);
+    background: rgb(14 21 40 / 0.6);
+  }
+  .progression-tete {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-weight: 700;
+  }
+  .progression-compte {
+    color: var(--texte-3);
+    font-family: var(--police-code);
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+  .rail {
+    height: 3px;
+    margin: 0.75rem 0 0.75rem;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.08);
+    overflow: hidden;
+  }
+  .rail span {
+    display: block;
+    width: 20%;
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #7b99ff, var(--bleu));
+    transition: width 0.3s;
+  }
+  .progression ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .progression a {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: var(--r-s);
+    color: var(--texte-3);
+    font-size: 0.92rem;
+    text-decoration: none;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .progression a:hover {
+    color: var(--texte);
+  }
+  .repere {
+    display: grid;
+    place-items: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.06);
+    font-family: var(--police-code);
+    font-size: 0.68rem;
+    flex: none;
+  }
+  .progression a[data-faite] {
+    color: var(--texte);
+  }
+  .progression a[data-faite] .repere {
+    background: rgb(74 222 155 / 0.18);
+    color: var(--faible);
+  }
+  .progression a[aria-current] {
+    background: rgb(61 107 255 / 0.14);
+    color: var(--texte);
+    font-weight: 600;
+  }
+  .progression a[aria-current] .repere {
+    background: var(--bleu);
+    color: #fff;
+  }
+  .infos {
+    display: grid;
+    gap: 0.9rem;
+    margin: 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--filet);
+  }
+  .infos dt {
+    color: var(--texte-3);
+    font-size: 0.78rem;
+  }
+  .infos dd {
+    margin: 0.1rem 0 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .technos {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem 2rem;
+    gap: 0.4rem 1rem;
   }
-  .credit {
-    margin: 0;
-    color: var(--encre-2);
-    font-size: var(--t-s);
+  .technos span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .technos :global(svg) {
+    color: var(--bleu-pale);
   }
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+    display: grid;
+    gap: 0.5rem;
   }
-  @media (max-width: 56rem) {
-    .fiche-corps {
+
+  @media (max-width: 64rem) {
+    .grille {
       grid-template-columns: minmax(0, 1fr);
-      gap: 1.5rem;
-      margin-top: 2rem;
+      gap: 2rem;
     }
-    .sommaire {
+    .panneau {
       position: static;
-      padding: 1rem;
-      background: var(--surface);
-      border: 1px solid var(--trait);
-      border-radius: var(--r-m);
+      order: -1;
+    }
+    .progression {
+      display: none;
+    }
+    .infos {
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+      padding-top: 0;
+      border-top: 0;
+    }
+    .actions {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 30rem) {
+    .actions {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
