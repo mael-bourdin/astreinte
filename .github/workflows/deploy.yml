@@ -18,8 +18,10 @@ jobs:
   deployer:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Environnement propre au workflow : celui de GitHub Pages (« github-pages »)
+    # refuse main à cause de sa règle de branches, créée à l'activation de Pages.
     environment:
-      name: github-pages
+      name: production
       url: https://mael-bourdin.github.io/astreinte/
     steps:
       - uses: actions/checkout@v7
