@@ -1,0 +1,59 @@
+---
+// Un seul champ : on colle le message de l’alerte ou on décrit la panne.
+// Sans `action`, il filtre le catalogue de la page ; avec, il mène à cette page.
+interface Props {
+  action?: string;
+}
+const { action } = Astro.props;
+---
+
+<form class="alerte" role="search" action={action ?? ''} method="get" data-recherche>
+  <label for="q" class="visuellement-cache">Message de l’alerte ou symptôme</label>
+  <input
+    id="q"
+    name="q"
+    type="search"
+    spellcheck="false"
+    autocomplete="off"
+    placeholder="Collez le message de l’alerte"
+  />
+  <button class="bouton bouton-principal" type="submit">Chercher</button>
+</form>
+
+<style>
+  .alerte {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    padding: 0.45rem 0.45rem 0.45rem 1.1rem;
+    border: 1px solid rgb(175 196 255 / 0.22);
+    border-radius: var(--r-l);
+    background: rgb(14 21 40 / 0.72);
+    box-shadow: 0 24px 80px -12px rgb(46 84 255 / 0.28);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .alerte:focus-within {
+    border-color: rgb(175 196 255 / 0.5);
+    box-shadow: 0 24px 80px -8px rgb(46 84 255 / 0.45), 0 0 0 4px rgb(61 107 255 / 0.18);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--texte);
+    font-family: var(--police-code);
+    font-size: 0.92rem;
+    outline: none;
+    caret-color: var(--bleu-pale);
+  }
+  input::placeholder {
+    color: var(--texte-3);
+  }
+  input::-webkit-search-cancel-button {
+    filter: invert(0.6);
+  }
+</style>

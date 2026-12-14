@@ -1,0 +1,155 @@
+---
+import Icone from './Icone.astro';
+import { lien, RISQUES, SEVERITES, dureeFr } from '../lib/site';
+import { texteRecherche, type Element } from '../lib/contenus';
+import { techno } from '../lib/icones';
+
+interface Props {
+  element: Element;
+}
+const { element: e } = Astro.props;
+const estRunbook = e.type === 'runbook';
+const t = techno(e.technos[0]);
+const niveau = estRunbook
+  ? RISQUES[e.niveau as keyof typeof RISQUES].libelle.replace('Risque f', 'F').replace('Risque m', 'M').replace('Risque é', 'É')
+  : `${e.niveau} ${SEVERITES[e.niveau as keyof typeof SEVERITES].toLowerCase()}`;
+---
+
+<li class="ligne" data-recherche={texteRecherche(e)} data-technos={e.technos.join(' ')} data-type={e.type}>
+  <div class="fiche">
+    <a class="titre" href={lien(`${e.type}s/${e.id}`)}>
+      {!estRunbook && <span class="type">Postmortem</span>}
+      {e.titre}
+    </a>
+    <p class:list={['accroche', { symptome: estRunbook }]}>{e.accroche}</p>
+  </div>
+  <span class="techno"><Icone nom={t.icone} taille={16} />{t.libelle}</span>
+  <span class={`niveau niveau-${e.niveau}`}>
+    <span class="visuellement-cache">{estRunbook ? 'Risque : ' : 'Gravité : '}</span>{niveau}
+  </span>
+  <span class="duree">
+    {dureeFr(e.duree)}<span class="visuellement-cache">{estRunbook ? ' de procédure' : ' d’impact'}</span>
+  </span>
+  <span class="auteur">{e.auteur}</span>
+</li>
+
+<style>
+  .ligne {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--colonnes-index);
+    align-items: baseline;
+    gap: 0.4rem 1.5rem;
+    padding: 1.15rem 1rem;
+    border-bottom: 1px solid var(--filet);
+    color: var(--texte-2);
+    font-size: 0.9rem;
+    transition: background-color 0.15s;
+  }
+  .ligne[hidden] {
+    display: none;
+  }
+  .ligne:hover {
+    background: rgb(61 107 255 / 0.07);
+  }
+  .ligne:has(.titre:focus-visible) {
+    outline: 2px solid var(--bleu-pale);
+    outline-offset: -2px;
+  }
+  .fiche {
+    min-width: 0;
+  }
+  .titre {
+    color: var(--texte);
+    font-weight: 650;
+    font-size: 1.05rem;
+    letter-spacing: -0.015em;
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .ligne:hover .titre {
+    color: var(--bleu-pale);
+  }
+  .titre::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .titre:focus-visible {
+    outline: none;
+  }
+  .type {
+    margin-right: 0.45rem;
+    color: var(--texte-3);
+    font-weight: 600;
+  }
+  .accroche {
+    margin-top: 0.25rem;
+    color: var(--texte-3);
+    font-size: 0.88rem;
+  }
+  .symptome {
+    font-family: var(--police-code);
+    font-size: 0.8rem;
+  }
+  .techno {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    align-self: start;
+    padding-top: 0.2rem;
+  }
+  .techno :global(svg) {
+    color: var(--texte-3);
+  }
+  .niveau {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+  }
+  .niveau::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .niveau-faible,
+  .niveau-SEV4 {
+    color: var(--faible);
+  }
+  .niveau-moyen,
+  .niveau-SEV3 {
+    color: var(--moyen);
+  }
+  .niveau-eleve,
+  .niveau-SEV1,
+  .niveau-SEV2 {
+    color: var(--eleve);
+  }
+  .duree {
+    color: var(--texte);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 52rem) {
+    .ligne {
+      grid-template-columns: auto auto auto 1fr;
+      gap: 0.5rem 1.1rem;
+      padding: 1.1rem 0;
+    }
+    .ligne:hover {
+      background: none;
+    }
+    .fiche {
+      grid-column: 1 / -1;
+    }
+    .techno {
+      padding-top: 0;
+    }
+    .auteur {
+      justify-self: end;
+      color: var(--texte-3);
+    }
+  }
+</style>

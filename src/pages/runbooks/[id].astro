@@ -14,60 +14,52 @@ const risque = RISQUES[data.risque];
 ---
 
 <Fiche
+  type="runbook"
   titre={data.titre}
   description={data.resume}
-  retour={{ href: 'runbooks', libelle: 'Tous les runbooks' }}
   sections={headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, texte: h.text }))}
   fichier={runbook.filePath!}
   auteur={data.auteur}
   github={data.github}
   date={data.date}
   miseAJour={data.mise_a_jour}
+  technos={data.technos}
+  infos={[{ libelle: 'Durée estimée', valeur: dureeFr(data.duree) }, { libelle: risque.libelle, valeur: risque.aide }]}
+  pastille={{ classe: `risque-${data.risque}`, texte: risque.libelle }}
 >
-  <Fragment slot="meta">
-    <span class={`badge badge-${data.risque}`}>{risque.libelle}</span>
-    <span>{dureeFr(data.duree)} environ</span>
-    <ul class="technos" aria-label="Technologies">{data.technos.map((t) => <li class="techno">{t}</li>)}</ul>
-  </Fragment>
   <div slot="chapeau" class="chapeau">
-    <p class="symptome"><span class="visuellement-cache">Symptôme : </span>{data.symptome}</p>
-    <p class="resume">{data.resume}</p>
-    <p class="aide-risque">{risque.aide}</p>
+    <div class="symptome">
+      <p class="symptome-libelle">Quand l’alerte dit</p>
+      <p class="symptome-texte">{data.symptome}</p>
+    </div>
+    <p class="chapo">{data.resume}</p>
   </div>
   <Content />
 </Fiche>
 
 <style>
-  .technos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
   .chapeau {
-    margin-top: 1.25rem;
-    max-width: var(--mesure);
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.75rem;
   }
   .symptome {
-    margin: 0;
-    padding: 0.75rem 1rem;
-    background: var(--bipeur-fond);
-    color: var(--bipeur-encre);
-    border-left: 4px solid var(--bipeur);
-    border-radius: 0 var(--r-m) var(--r-m) 0;
+    padding: 1rem 1.2rem;
+    border: 1px solid rgb(175 196 255 / 0.22);
+    border-radius: var(--r-m);
+    background: rgb(61 107 255 / 0.08);
+  }
+  .symptome-libelle {
+    color: var(--bleu-pale);
     font-family: var(--police-code);
-    font-size: var(--t-s);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
-  .resume {
-    margin: 1rem 0 0;
-    font-size: var(--t-l);
-    line-height: 1.45;
-  }
-  .aide-risque {
-    margin: 0.5rem 0 0;
-    font-size: var(--t-s);
-    color: var(--encre-2);
+  .symptome-texte {
+    margin-top: 0.35rem;
+    font-family: var(--police-code);
+    font-size: 0.95rem;
+    line-height: 1.55;
   }
 </style>

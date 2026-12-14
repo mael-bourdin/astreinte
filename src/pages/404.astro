@@ -1,34 +1,34 @@
 ---
 import Base from '../layouts/Base.astro';
+import Lumiere from '../components/Lumiere.astro';
 import { lien } from '../lib/site';
 ---
 
-<Base titre="Page introuvable" description="Cette page n'existe pas ou a été déplacée.">
+<Base titre="Page introuvable" description="Cette page n’existe pas ou a été déplacée.">
+  <Lumiere hauteur="700px" />
   <section class="conteneur introuvable">
-    <p class="code">404</p>
-    <h1>Cette page n'existe pas, ou plus.</h1>
-    <p>Le runbook a peut-être été renommé. Cherchez-le à partir du symptôme.</p>
-    <a class="bouton" href={lien()}>Rechercher un runbook</a>
+    <p class="badge">Erreur 404</p>
+    <h1 class="titre-affiche">
+      <span>Cette page n’existe pas,</span>
+      <span class="degrade">ou plus.</span>
+    </h1>
+    <p class="chapo">Le runbook a peut-être été renommé. Cherchez-le à partir du message de l’alerte.</p>
+    <a class="bouton bouton-principal" href={lien()}>Retour à la recherche</a>
   </section>
 </Base>
 
 <style>
   .introuvable {
-    padding-top: 5rem;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding-top: 6rem;
+    text-align: center;
   }
-  .code {
-    font-family: var(--police-code);
-    color: var(--bipeur);
-    font-weight: 600;
-    margin: 0;
-  }
-  h1 {
-    font-size: var(--t-2xl);
-    letter-spacing: -0.03em;
-    margin-top: 0.5rem;
-  }
-  p {
-    color: var(--encre-2);
-    margin: 1rem 0 1.5rem;
+  .introuvable h1 span {
+    display: block;
   }
 </style>

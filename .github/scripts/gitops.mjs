@@ -6,7 +6,7 @@
 // - les commandes de modération exigent un collaborateur du dépôt ;
 // - /label n'accepte que des labels d'une liste blanche.
 import { analyser } from '../../scripts/lib/checks.mjs';
-import { rapportMarkdown, MARQUEUR } from '../../scripts/lib/rapport.mjs';
+import { rapportMarkdown } from '../../scripts/lib/rapport.mjs';
 
 const MAINTENEURS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const LABELS_LIBRES = new Set(['type:runbook', 'type:postmortem', 'risk:high', 'needs-review', 'docs', 'site', 'ci-cd', 'skills']);
@@ -178,8 +178,11 @@ export default async function gitops({ github, context, core }) {
       const resultat = analyser(chemin, contenu, []);
       const erreurs = resultat.constats.filter((c) => c.niveau === 'erreur').length;
       const rapport = rapportMarkdown({ perimetre: [], resultats: [resultat], erreurs, avertissements: resultat.constats.length - erreurs });
-      await github.rest.issues.createComment({ ...repo, issue_number: pr.number, body: rapport.replace(MARQUEUR, `${MARQUEUR}\n`) });
+      await github.rest.issues.createComment({ ...repo, issue_number: pr.number, body: rapport });
       await github.rest.issues.addLabels({ ...repo, issue_number: pr.number, labels: [...resultat.labels, erreurs ? 'changes-requested' : 'needs-review'] });
+      // workflow_dispatch est autorisé avec GITHUB_TOKEN : la CI tourne sur la branche et
+      // fournit le check obligatoire « Tests, types et build » pour la fusion.
+      await github.rest.actions.createWorkflowDispatch({ ...repo, workflow_id: 'ci.yml', ref: branche });
       await reagir('rocket');
       return repondre(`Pull request ouverte : #${pr.number}. Merci @${auteur} ! La suite se passe là-bas.`);
     }

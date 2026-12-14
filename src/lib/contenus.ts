@@ -14,6 +14,7 @@ export interface Element {
   date: Date;
   niveau: string;
   duree: number;
+  auteur: string;
 }
 
 const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -36,6 +37,7 @@ export const depuisRunbook = (r: Runbook): Element => ({
   date: r.data.mise_a_jour ?? r.data.date,
   niveau: r.data.risque,
   duree: r.data.duree,
+  auteur: r.data.auteur,
 });
 export const depuisPostmortem = (p: Postmortem): Element => ({
   type: 'postmortem',
@@ -47,4 +49,5 @@ export const depuisPostmortem = (p: Postmortem): Element => ({
   date: p.data.date_incident,
   niveau: p.data.severite,
   duree: p.data.duree_impact,
+  auteur: p.data.auteur,
 });

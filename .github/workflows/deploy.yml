@@ -18,16 +18,22 @@ jobs:
   deployer:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Environnement propre au workflow : celui de GitHub Pages (« github-pages »)
+    # refuse main à cause de sa règle de branches, créée à l'activation de Pages.
     environment:
-      name: github-pages
+      name: production
       url: https://mael-bourdin.github.io/astreinte/
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+        with:
+          persist-credentials: false # le push vers gh-pages fournit son jeton explicitement
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
+      # pnpm via corepack (fourni avec Node), version épinglée par packageManager :
+      # pas d'action tierce dans la chaîne d'approvisionnement.
+      - name: Activer pnpm
+        run: corepack enable
       - run: pnpm install --frozen-lockfile
       - name: Valider toutes les contributions
         run: pnpm validate
