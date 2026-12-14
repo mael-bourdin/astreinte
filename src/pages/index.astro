@@ -3,116 +3,118 @@ import Base from '../layouts/Base.astro';
 import Lumiere from '../components/Lumiere.astro';
 import RechercheAlerte from '../components/RechercheAlerte.astro';
 import Catalogue from '../components/Catalogue.astro';
-import Icone from '../components/Icone.astro';
 import { runbooks, postmortems, depuisRunbook, depuisPostmortem } from '../lib/contenus';
-import { lien, RISQUES, DEPOT } from '../lib/site';
-import { techno } from '../lib/icones';
+import { lien, DEPOT } from '../lib/site';
 
 const r = await runbooks();
 const p = await postmortems();
 const elements = [...r.map(depuisRunbook), ...p.map(depuisPostmortem)];
-const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
-const vedette = r.find((x) => x.id === 'disque-var-plein-postgresql') ?? r[0];
-const etapes = ['Symptôme', 'Diagnostic', 'Remédiation', 'Retour arrière', 'Prévention'];
+const exempleRunbook = r.find((x) => x.id === 'disque-var-plein-postgresql') ?? r[0];
+const exemplePostmortem = p[0];
+
+const journal = [
+  { heure: '02:47', qui: 'Maëlle R.', texte: 'ouvre une pull request avec un nouveau runbook Redis.' },
+  { heure: '02:48', qui: 'Le robot de vérification', texte: 'répond en commentaire : une erreur bloquante.', rapport: true },
+  { heure: '02:55', qui: 'Maëlle R.', texte: 'ajoute l’avertissement et la façon de revenir en arrière. Les vérifications passent.' },
+  { heure: '09:10', qui: 'Théo D.', texte: 'relit les commandes et valide avec /approve.' },
+  { heure: '09:12', qui: 'Le site', texte: 'se met à jour tout seul. Le runbook est en ligne.', fin: true },
+];
 ---
 
-<Base titre="Astreinte" description="Collez le message de l’alerte : Astreinte retrouve le runbook écrit par quelqu’un qui a déjà résolu la panne.">
+<Base titre="Astreinte" description="Des procédures de dépannage écrites et relues par la communauté infra. Collez l’alerte, trouvez la fiche.">
   <Lumiere />
 
   <section class="ouverture conteneur">
-    <p class="badge">{r.length} runbooks relus par la communauté</p>
     <h1 class="titre-affiche">
       <span>L’alerte vient de sonner.</span>
       <span class="degrade">La procédure est déjà écrite.</span>
     </h1>
     <p class="chapo">
-      Collez le message reçu. Astreinte retrouve le runbook écrit par quelqu’un qui a déjà résolu cette panne, avec chaque commande et
-      son retour arrière.
+      Astreinte rassemble les procédures de dépannage de la communauté infra. Collez le message de l’alerte : vous trouvez la fiche écrite
+      par quelqu’un qui a déjà réparé cette panne.
     </p>
-    <RechercheAlerte technos={technos} />
-    <ul class="technos" aria-label="Technologies déjà couvertes">
-      <li class="technos-titre">Déjà couvert</li>
-      {
-        technos.map((t) => (
-          <li>
-            <Icone nom={techno(t).icone} taille={20} />
-            {techno(t).libelle}
-          </li>
-        ))
-      }
-    </ul>
+    <RechercheAlerte />
+    <p class="couverture">{r.length} runbooks et {p.length} postmortems, tous relus avant publication.</p>
   </section>
 
-  <div class="apercu" aria-hidden="true">
-    <div class="horizon-lueur"></div>
-    <div class="horizon"></div>
-  </div>
-  <div class="conteneur fenetre-zone">
-    <a class="fenetre" href={lien(`runbooks/${vedette.id}`)} aria-label={`Ouvrir le runbook « ${vedette.data.titre} »`}>
-      <div class="fenetre-barre" aria-hidden="true">
-        <span></span><span></span><span></span>
-        <p>astreinte / runbooks / {vedette.id}</p>
+  <section class="conteneur bloc explication" aria-labelledby="explication-titre">
+    <div class="explication-texte">
+      <h2 id="explication-titre" class="titre-section">Pourquoi ce site ?</h2>
+      <p>
+        Quand un serveur tombe la nuit, la personne d’astreinte doit trouver une réponse précise, vite, et sous stress. Les procédures
+        internes sont souvent absentes ou périmées, alors que les mêmes pannes reviennent dans toutes les entreprises : disque plein,
+        certificat expiré, mémoire saturée…
+      </p>
+      <p>Astreinte les met en commun. On y trouve deux sortes de fiches.</p>
+    </div>
+    <dl class="definitions">
+      <div>
+        <dt>Runbook</dt>
+        <dd>
+          La marche à suivre face à une panne : comprendre ce qui se passe, réparer, revenir en arrière si besoin, éviter que ça
+          recommence. Chaque commande est donnée.
+          <a href={lien(`runbooks/${exempleRunbook.id}`)}>Exemple : {exempleRunbook.data.titre}</a>
+        </dd>
       </div>
-      <div class="fenetre-contenu" aria-hidden="true">
-        <ol class="fenetre-etapes">
-          <li class="fenetre-etapes-titre">Procédure 2/5</li>
-          {
-            etapes.map((e, i) => (
-              <li class:list={[{ faite: i === 0, courante: i === 1 }]}>
-                <span>{i === 0 ? '✓' : i + 1}</span>
-                {e}
-              </li>
-            ))
-          }
-        </ol>
-        <div class="fenetre-texte">
-          <p class="fenetre-meta">
-            <span class={`risque risque-${vedette.data.risque}`}>{RISQUES[vedette.data.risque].libelle}</span>
-            <span>{vedette.data.duree} min</span>
-            <span class="discret">par {vedette.data.auteur}</span>
-          </p>
-          <p class="fenetre-titre">{vedette.data.titre}</p>
-          <p class="fenetre-etape">2. Trouver ce qui prend la place, sans traverser d’autres systèmes de fichiers.</p>
-          <div class="fenetre-code">
-            <p><span class="invite">$</span> sudo du -xh /var --max-depth=2 | sort -rh | head <span class="copier-faux">Copier</span></p>
-            <p class="sortie">41G /var/lib/postgresql/16/main/pg_wal</p>
-          </div>
-        </div>
+      <div>
+        <dt>Postmortem</dt>
+        <dd>
+          Le récit d’un vrai incident, sans chercher de coupable : ce qui s’est passé, pourquoi, et ce qui a changé ensuite.
+          {exemplePostmortem && <a href={lien(`postmortems/${exemplePostmortem.id}`)}>Exemple : {exemplePostmortem.data.titre}</a>}
+        </dd>
       </div>
-    </a>
-  </div>
+    </dl>
+  </section>
 
   <div class="conteneur bloc">
-    <Catalogue elements={elements} titre="Tout le carnet" />
+    <Catalogue
+      elements={elements}
+      titre="Toutes les fiches"
+      description={`${r.length} runbooks et ${p.length} postmortems, classés par technologie.`}
+    />
   </div>
 
   <section class="conteneur bloc relecture" aria-labelledby="relecture-titre">
-    <div class="relecture-tete">
-      <p class="badge">Avant publication</p>
-      <h2 id="relecture-titre" class="titre-section">Chaque procédure est relue deux fois avant d’arriver chez vous.</h2>
-      <p class="chapo">Une commande copiée à 3 h du matin doit être juste. Personne ne publie seul.</p>
+    <div class="relecture-texte">
+      <h2 id="relecture-titre" class="titre-section">Personne ne publie seul.</h2>
+      <p>
+        Une commande copiée à 3 h du matin doit être juste. Chaque fiche est proposée sur GitHub, vérifiée automatiquement, puis relue par
+        un membre de l’équipe avant d’apparaître ici.
+      </p>
+      <div class="actions">
+        <a class="bouton bouton-principal" href={lien('contribuer')}>Proposer un runbook</a>
+        <a class="bouton" href={`${DEPOT}/blob/main/CONTRIBUTING.md`}>Lire le guide</a>
+      </div>
     </div>
-    <ol class="cartes">
-      <li class="carte verre">
-        <span class="numero">1</span>
-        <h3>Vous ouvrez une pull request</h3>
-        <p>Un fichier Markdown créé à partir du modèle : symptôme, diagnostic, remédiation, retour arrière, prévention.</p>
-      </li>
-      <li class="carte verre">
-        <span class="numero">2</span>
-        <h3>La CI répond en moins d’une minute</h3>
-        <p>Secrets, IP publiques, commandes destructrices sans avertissement, consignes cachées pour une IA, doublons.</p>
-      </li>
-      <li class="carte verre">
-        <span class="numero">3</span>
-        <h3>Un membre de l’équipe relit</h3>
-        <p>Il vérifie les commandes et le ton, puis valide avec <code>/approve</code>. Le site se met à jour tout seul.</p>
-      </li>
-    </ol>
-    <div class="relecture-actions">
-      <a class="bouton bouton-principal" href={lien('contribuer')}>Proposer un runbook</a>
-      <a class="bouton" href={`${DEPOT}/blob/main/CONTRIBUTING.md`}>Lire le guide</a>
-    </div>
+
+    <figure class="journal">
+      <figcaption>Exemple : le trajet d’une fiche, de la proposition à la mise en ligne</figcaption>
+      <ol>
+        {
+          journal.map((j) => (
+            <li class:list={{ fin: j.fin }}>
+              <time>{j.heure}</time>
+              <div>
+                <p>
+                  <strong>{j.qui}</strong> {j.texte}
+                </p>
+                {j.rapport && (
+                  <div class="rapport">
+                    <p class="rapport-regle">
+                      <code>commandes</code>, ligne 38
+                    </p>
+                    <p>
+                      Commande destructrice sans avertissement : <code>redis-cli FLUSHALL</code>. Ajoutez un encadré
+                      « &gt; [!WARNING] ».
+                    </p>
+                  </div>
+                )}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </figure>
   </section>
 </Base>
 
@@ -124,316 +126,186 @@ const etapes = ['Symptôme', 'Diagnostic', 'Remédiation', 'Retour arrière', 'P
     flex-direction: column;
     align-items: center;
     gap: 1.6rem;
-    padding-top: clamp(3rem, 8vw, 5.5rem);
+    padding-top: clamp(3.5rem, 9vw, 6.5rem);
     text-align: center;
   }
   .ouverture h1 span {
     display: block;
   }
   .ouverture .chapo {
-    max-width: 42rem;
-    margin-bottom: 0.6rem;
+    max-width: 40rem;
+    margin-bottom: 0.4rem;
   }
-  .technos {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 1rem 2.25rem;
-    margin: 2.25rem 0 0;
-    padding: 0;
-    list-style: none;
-    color: var(--texte-2);
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .technos li {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .technos :global(svg) {
-    color: #7d88a6;
-  }
-  .technos-titre {
+  .couverture {
     color: var(--texte-3);
-    font-size: 0.82rem;
-    font-weight: 500;
-    letter-spacing: 0;
-  }
-
-  /* Horizon */
-  .apercu {
-    position: relative;
-    height: 220px;
-    margin-top: 3rem;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .horizon-lueur {
-    position: absolute;
-    left: 50%;
-    top: 40px;
-    width: min(1300px, 140vw);
-    height: 420px;
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: rgb(45 85 255 / 0.55);
-    filter: blur(120px);
-  }
-  .horizon {
-    position: absolute;
-    left: 50%;
-    top: 110px;
-    width: max(2200px, 180vw);
-    height: 1400px;
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: var(--fond);
-    box-shadow:
-      0 -1.5px 0 rgb(200 215 255 / 0.9),
-      0 -12px 60px rgb(61 107 255 / 0.9),
-      0 -40px 140px rgb(45 85 255 / 0.5);
-  }
-
-  /* Fenêtre d’aperçu */
-  .fenetre-zone {
-    position: relative;
-    z-index: 1;
-    margin-top: -100px;
-    max-width: 1120px;
-  }
-  .fenetre {
-    display: block;
-    overflow: hidden;
-    border: 1px solid rgb(255 255 255 / 0.12);
-    border-radius: 16px;
-    background: var(--fond-2);
-    box-shadow: 0 40px 80px rgb(0 0 0 / 0.6);
-    text-decoration: none;
-    transition: border-color 0.2s, transform 0.3s;
-  }
-  .fenetre:hover {
-    border-color: rgb(175 196 255 / 0.35);
-  }
-  .fenetre-barre {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
-    background: rgb(255 255 255 / 0.03);
-  }
-  .fenetre-barre span {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.14);
-  }
-  .fenetre-barre p {
-    margin: 0 auto;
-    padding: 0.2rem 0.9rem;
-    border-radius: 6px;
-    background: rgb(255 255 255 / 0.05);
-    color: var(--texte-3);
-    font-family: var(--police-code);
-    font-size: 0.8rem;
-  }
-  .fenetre-contenu {
-    display: grid;
-    grid-template-columns: 13rem minmax(0, 1fr);
-    gap: 2.5rem;
-    padding: 2rem 2rem 2.5rem;
-  }
-  .fenetre-etapes {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.92rem;
-  }
-  .fenetre-etapes-titre {
-    margin-bottom: 0.75rem;
-    color: var(--texte-3);
-    font-family: var(--police-code);
-    font-size: 0.7rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  .fenetre-etapes li:not(.fenetre-etapes-titre) {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.45rem 0.6rem;
-    border-radius: var(--r-s);
-    color: var(--texte-3);
-  }
-  .fenetre-etapes li span {
-    display: grid;
-    place-items: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.06);
-    font-family: var(--police-code);
-    font-size: 0.68rem;
-  }
-  .fenetre-etapes .faite {
-    color: var(--texte);
-  }
-  .fenetre-etapes .faite span {
-    background: rgb(74 222 155 / 0.18);
-    color: var(--faible);
-  }
-  .fenetre-etapes .courante {
-    background: rgb(61 107 255 / 0.14);
-    color: var(--texte);
-    font-weight: 600;
-  }
-  .fenetre-etapes .courante span {
-    background: var(--bleu);
-    color: #fff;
-  }
-  .fenetre-texte {
-    display: grid;
-    gap: 1rem;
-    align-content: start;
-    min-width: 0;
-  }
-  .fenetre-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    color: var(--texte-2);
-    font-size: 0.85rem;
-  }
-  .discret {
-    color: var(--texte-3);
-  }
-  .fenetre-titre {
-    font-size: clamp(1.4rem, 1rem + 1.4vw, 2.1rem);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1.15;
-  }
-  .fenetre-etape {
-    color: var(--texte-2);
-    font-size: 1.05rem;
-  }
-  .fenetre-code {
-    display: grid;
-    gap: 0.35rem;
-    padding: 0.9rem 1.1rem;
-    border: 1px solid rgb(255 255 255 / 0.08);
-    border-radius: var(--r-m);
-    background: rgb(4 6 13 / 0.9);
-    font-family: var(--police-code);
-    font-size: 0.82rem;
-    overflow: hidden;
-  }
-  .fenetre-code p {
-    display: flex;
-    gap: 0.6rem;
-    white-space: nowrap;
-  }
-  .invite {
-    color: var(--bleu-pale);
-  }
-  .copier-faux {
-    margin-left: auto;
-    color: var(--bleu-pale);
-    font-family: var(--police);
-    font-weight: 600;
-  }
-  .sortie {
-    color: var(--texte-3);
+    font-size: 0.9rem;
   }
 
   .bloc {
     position: relative;
-    margin-top: 7rem;
+    margin-top: 8rem;
+  }
+
+  /* Pourquoi ce site */
+  .explication {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 4rem;
+    align-items: start;
+  }
+  .explication-texte {
+    display: grid;
+    gap: 1rem;
+    color: var(--texte-2);
+    font-size: 1.05rem;
+  }
+  .explication-texte h2 {
+    margin-bottom: 0.4rem;
+    color: var(--texte);
+  }
+  .definitions {
+    margin: 0;
+    border-top: 1px solid var(--filet);
+  }
+  .definitions > div {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: 1.5rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--filet);
+  }
+  .definitions dt {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .definitions dd {
+    margin: 0;
+    color: var(--texte-2);
+  }
+  .definitions a {
+    display: block;
+    margin-top: 0.6rem;
+    color: var(--bleu-pale);
+    font-weight: 600;
+    text-underline-offset: 0.2em;
   }
 
   /* Relecture */
-  .relecture-tete {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    max-width: 44rem;
-    margin: 0 auto 3rem;
-    text-align: center;
-  }
-  .cartes {
+  .relecture {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 4rem;
+    align-items: start;
+  }
+  .relecture-texte {
+    display: grid;
+    gap: 1.1rem;
+    color: var(--texte-2);
+    font-size: 1.05rem;
+  }
+  .relecture-texte h2 {
+    color: var(--texte);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.6rem;
+  }
+  .journal {
+    margin: 0;
+  }
+  .journal figcaption {
+    margin-bottom: 1rem;
+    color: var(--texte-3);
+    font-size: 0.85rem;
+  }
+  .journal ol {
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .carte {
+  .journal li {
+    position: relative;
     display: grid;
-    align-content: start;
-    gap: 0.6rem;
-    padding: 1.75rem;
-    border-radius: var(--r-l);
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: 1.5rem;
+    padding-bottom: 1.6rem;
   }
-  .numero {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    margin-bottom: 0.75rem;
+  /* Le fil vertical relie les événements. */
+  .journal li::before {
+    content: '';
+    position: absolute;
+    left: calc(3.25rem + 0.75rem - 0.5px);
+    top: 0.55rem;
+    bottom: -0.45rem;
+    width: 1px;
+    background: var(--filet-fort);
+  }
+  .journal li:last-child::before {
+    display: none;
+  }
+  .journal li > div {
+    position: relative;
+    color: var(--texte-2);
+  }
+  .journal li > div::before {
+    content: '';
+    position: absolute;
+    left: calc(-0.75rem - 4px);
+    top: 0.5rem;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: var(--bleu);
-    box-shadow: 0 0 24px rgb(61 107 255 / 0.6);
-    font-weight: 700;
+    background: var(--texte-3);
+  }
+  .journal .fin > div::before {
+    background: var(--faible);
+    box-shadow: 0 0 10px var(--faible);
+  }
+  .journal time {
+    color: var(--texte-3);
+    font-family: var(--police-code);
+    font-size: 0.85rem;
+    line-height: 1.85;
+  }
+  .journal strong {
+    color: var(--texte);
+  }
+  .rapport {
+    display: grid;
+    gap: 0.3rem;
+    margin-top: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgb(255 107 107 / 0.35);
+    border-radius: var(--r-m);
+    background: rgb(255 107 107 / 0.07);
     font-size: 0.9rem;
   }
-  .carte h3 {
-    font-size: 1.15rem;
-    letter-spacing: -0.02em;
+  .rapport-regle {
+    color: var(--eleve);
+    font-weight: 600;
   }
-  .carte p {
-    color: var(--texte-2);
-    font-size: 0.95rem;
-  }
-  .carte code {
-    color: var(--bleu-pale);
+  .rapport code {
+    color: var(--texte);
     font-size: 0.88em;
-  }
-  .relecture-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.75rem;
-    margin-top: 2.5rem;
   }
 
   @media (max-width: 56rem) {
-    .cartes {
+    .explication,
+    .relecture {
       grid-template-columns: minmax(0, 1fr);
+      gap: 2.5rem;
     }
-    .fenetre-contenu {
-      grid-template-columns: minmax(0, 1fr);
-      padding: 1.25rem;
-    }
-    .fenetre-etapes {
-      display: none;
+    .bloc {
+      margin-top: 5.5rem;
     }
   }
-  @media (max-width: 40rem) {
-    .technos {
-      gap: 0.75rem 1.25rem;
-      font-size: 1rem;
-    }
-    .apercu {
-      height: 160px;
-    }
-    .fenetre-zone {
-      margin-top: -70px;
+  @media (max-width: 30rem) {
+    .definitions > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
     }
   }
 </style>

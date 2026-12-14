@@ -6,19 +6,17 @@ import Catalogue from '../../components/Catalogue.astro';
 import { runbooks, depuisRunbook } from '../../lib/contenus';
 
 const elements = (await runbooks()).map(depuisRunbook);
-const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
 ---
 
 <Base titre="Runbooks" description="Procédures de diagnostic et de remédiation pour les pannes d’infrastructure courantes.">
   <Lumiere hauteur="700px" />
   <section class="conteneur ouverture">
-    <p class="badge">{elements.length} runbooks publiés</p>
     <h1 class="titre-affiche">
       <span>Les runbooks.</span>
       <span class="degrade">Du symptôme à la résolution.</span>
     </h1>
     <p class="chapo">Diagnostic, remédiation, retour arrière et prévention, toujours dans le même ordre.</p>
-    <RechercheAlerte technos={technos} avecType={false} />
+    <RechercheAlerte />
   </section>
   <div class="conteneur bloc">
     <Catalogue elements={elements} titre="Tous les runbooks" />

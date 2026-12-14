@@ -9,132 +9,147 @@ interface Props {
 }
 const { element: e } = Astro.props;
 const estRunbook = e.type === 'runbook';
+const t = techno(e.technos[0]);
+const niveau = estRunbook
+  ? RISQUES[e.niveau as keyof typeof RISQUES].libelle.replace('Risque f', 'F').replace('Risque m', 'M').replace('Risque é', 'É')
+  : `${e.niveau} ${SEVERITES[e.niveau as keyof typeof SEVERITES].toLowerCase()}`;
 ---
 
 <li class="ligne" data-recherche={texteRecherche(e)} data-technos={e.technos.join(' ')} data-type={e.type}>
-  <span class="tuile" aria-hidden="true"><Icone nom={techno(e.technos[0]).icone} taille={20} /></span>
-  <div class="texte">
-    <a class="titre" href={lien(`${e.type}s/${e.id}`)}>{e.titre}</a>
-    <p class="accroche">{e.accroche}</p>
+  <div class="fiche">
+    <a class="titre" href={lien(`${e.type}s/${e.id}`)}>
+      {!estRunbook && <span class="type">Postmortem</span>}
+      {e.titre}
+    </a>
+    <p class:list={['accroche', { symptome: estRunbook }]}>{e.accroche}</p>
   </div>
-  <div class="meta">
-    {
-      estRunbook ? (
-        <span class={`risque risque-${e.niveau}`}>{RISQUES[e.niveau as keyof typeof RISQUES].libelle}</span>
-      ) : (
-        <span class={`risque risque-${e.niveau}`}>
-          {e.niveau} {SEVERITES[e.niveau as keyof typeof SEVERITES].toLowerCase()}
-        </span>
-      )
-    }
-    <span class="duree">{dureeFr(e.duree)}<span class="visuellement-cache">{estRunbook ? ' de procédure' : ' d’impact'}</span></span>
-    <span class="auteur">{estRunbook ? 'Runbook' : 'Postmortem'}, par {e.auteur}</span>
-  </div>
-  <Icone nom="chevron" taille={18} class="chevron" />
+  <span class="techno"><Icone nom={t.icone} taille={16} />{t.libelle}</span>
+  <span class={`niveau niveau-${e.niveau}`}>
+    <span class="visuellement-cache">{estRunbook ? 'Risque : ' : 'Gravité : '}</span>{niveau}
+  </span>
+  <span class="duree">
+    {dureeFr(e.duree)}<span class="visuellement-cache">{estRunbook ? ' de procédure' : ' d’impact'}</span>
+  </span>
+  <span class="auteur">{e.auteur}</span>
 </li>
 
 <style>
   .ligne {
     position: relative;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 1.25rem;
-    padding: 1.1rem 1.25rem;
-    border: 1px solid var(--filet);
-    border-radius: var(--r-l);
-    background: rgb(255 255 255 / 0.025);
-    transition: background-color 0.15s, border-color 0.15s;
+    grid-template-columns: var(--colonnes-index);
+    align-items: baseline;
+    gap: 0.4rem 1.5rem;
+    padding: 1.15rem 1rem;
+    border-bottom: 1px solid var(--filet);
+    color: var(--texte-2);
+    font-size: 0.9rem;
+    transition: background-color 0.15s;
   }
   .ligne[hidden] {
     display: none;
   }
   .ligne:hover {
-    border-color: rgb(175 196 255 / 0.28);
     background: rgb(61 107 255 / 0.07);
   }
   .ligne:has(.titre:focus-visible) {
     outline: 2px solid var(--bleu-pale);
-    outline-offset: 3px;
+    outline-offset: -2px;
   }
-  .tuile {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 1px solid var(--filet);
-    border-radius: var(--r-m);
-    background: rgb(255 255 255 / 0.04);
-    color: var(--bleu-pale);
+  .fiche {
+    min-width: 0;
   }
   .titre {
+    color: var(--texte);
     font-weight: 650;
     font-size: 1.05rem;
     letter-spacing: -0.015em;
     text-decoration: none;
+    transition: color 0.15s;
+  }
+  .ligne:hover .titre {
+    color: var(--bleu-pale);
   }
   .titre::after {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: inherit;
   }
   .titre:focus-visible {
     outline: none;
   }
-  .accroche {
-    margin-top: 0.2rem;
-    overflow: hidden;
+  .type {
+    margin-right: 0.45rem;
     color: var(--texte-3);
+    font-weight: 600;
+  }
+  .accroche {
+    margin-top: 0.25rem;
+    color: var(--texte-3);
+    font-size: 0.88rem;
+  }
+  .symptome {
     font-family: var(--police-code);
     font-size: 0.8rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
-  .meta {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-items: end;
+  .techno {
+    display: inline-flex;
     align-items: center;
-    gap: 0.3rem 0.85rem;
+    gap: 0.45rem;
+    align-self: start;
+    padding-top: 0.2rem;
+  }
+  .techno :global(svg) {
+    color: var(--texte-3);
+  }
+  .niveau {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+  }
+  .niveau::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .niveau-faible,
+  .niveau-SEV4 {
+    color: var(--faible);
+  }
+  .niveau-moyen,
+  .niveau-SEV3 {
+    color: var(--moyen);
+  }
+  .niveau-eleve,
+  .niveau-SEV1,
+  .niveau-SEV2 {
+    color: var(--eleve);
   }
   .duree {
     color: var(--texte);
-    font-weight: 600;
-    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
   }
-  .auteur {
-    grid-column: 1 / -1;
-    color: var(--texte-3);
-    font-size: 0.8rem;
-  }
-  .ligne :global(.chevron) {
-    color: var(--texte-3);
-    transition: transform 0.2s, color 0.2s;
-  }
-  .ligne:hover :global(.chevron) {
-    color: var(--bleu-pale);
-    transform: translateX(3px);
-  }
-  @media (max-width: 44rem) {
+  @media (max-width: 52rem) {
     .ligne {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.75rem;
-      padding: 1rem;
+      grid-template-columns: auto auto auto 1fr;
+      gap: 0.5rem 1.1rem;
+      padding: 1.1rem 0;
     }
-    .tuile,
-    .ligne :global(.chevron) {
-      display: none;
+    .ligne:hover {
+      background: none;
     }
-    .accroche {
-      white-space: normal;
+    .fiche {
+      grid-column: 1 / -1;
     }
-    .meta {
-      grid-template-columns: auto auto 1fr;
-      justify-items: start;
+    .techno {
+      padding-top: 0;
     }
     .auteur {
-      grid-column: auto;
+      justify-self: end;
+      color: var(--texte-3);
     }
   }
 </style>

@@ -6,19 +6,17 @@ import Catalogue from '../../components/Catalogue.astro';
 import { postmortems, depuisPostmortem } from '../../lib/contenus';
 
 const elements = (await postmortems()).map(depuisPostmortem);
-const technos = [...new Set(elements.flatMap((e) => e.technos))].sort();
 ---
 
 <Base titre="Postmortems" description="Retours d’incident sans reproche : chronologie, cause racine et actions correctives.">
   <Lumiere hauteur="700px" />
   <section class="conteneur ouverture">
-    <p class="badge">{elements.length} postmortems publiés</p>
     <h1 class="titre-affiche">
       <span>Les postmortems.</span>
       <span class="degrade">Des nuits racontées sans reproche.</span>
     </h1>
     <p class="chapo">Ce qui s’est passé, pourquoi, et ce qui a changé ensuite.</p>
-    <RechercheAlerte technos={technos} avecType={false} />
+    <RechercheAlerte />
   </section>
   <div class="conteneur bloc">
     <Catalogue elements={elements} titre="Tous les postmortems" />
